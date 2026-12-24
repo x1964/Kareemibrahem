@@ -12,6 +12,9 @@ import { site } from "@/lib/site";
 import { useLocale } from "@/lib/i18n";
 import { clsx } from "clsx";
 
+const socialLinkCls =
+  "group inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-white/75 transition-all hover:border-white/30 hover:bg-white/[0.09] hover:text-white";
+
 export function Contact() {
   const { locale, t } = useLocale();
   const emailServiceEnabled = Boolean(process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY);
@@ -33,146 +36,122 @@ export function Contact() {
   }
 
   return (
-    <section
-      id="contact"
-      className="relative scroll-mt-20 border-t border-line py-24 sm:py-32"
-      aria-labelledby="contact-heading"
-    >
-      <div className="bg-grid absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_60%_60%_at_50%_0%,black,transparent)]" />
-      <Container className="relative">
-        <SectionHeading
-          index="05"
-          eyebrow={t.contact.eyebrow}
-          title={t.contact.title}
-        />
-
-        <div className="grid gap-14 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
-          <div className="flex flex-col gap-10">
-            {/* Direct email */}
-            <Reveal>
-              <div>
-                <p className={clsx(labelCls, "text-fg-3")}>{t.contact.email}</p>
-                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-4">
-                  <a
-                    href={`mailto:${site.email}`}
-                    className="group inline-flex items-center gap-3 break-all font-display text-2xl font-medium tracking-tight text-fg transition-colors hover:text-accent sm:text-3xl"
-                  >
-                    {site.email}
-                    <ArrowUpRight className="size-6 shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={copyEmail}
-                    className={clsx(
-                      "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-                      copied
-                        ? "border-accent/50 bg-accent/10 text-accent"
-                        : "border-line bg-surface text-fg-2 hover:border-accent hover:text-accent"
-                    )}
-                    aria-live="polite"
-                  >
-                    {copied ? (
-                      <Check className="size-4" aria-hidden="true" />
-                    ) : (
-                      <Copy className="size-4" aria-hidden="true" />
-                    )}
-                    {copied ? t.contact.copied : t.contact.copy}
-                  </button>
-                </div>
-              </div>
-            </Reveal>
-
-            {/* Social links */}
-            <Reveal delay={0.1}>
-              <div>
-                <p className={clsx(labelCls, "text-fg-3")}>{t.contact.elsewhere}</p>
-                <ul className="mt-4 flex flex-wrap gap-3">
-                  <li>
-                    <a
-                      href={site.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium text-fg-2 transition-all hover:border-accent/60 hover:text-fg hover:shadow-[0_10px_30px_-16px_rgba(20,92,255,0.4)]"
-                    >
-                      <LinkedinIcon className="size-4 text-fg-3 transition-colors group-hover:text-accent" />
-                      LinkedIn
-                      <ArrowUpRight className="size-3.5 text-fg-3 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent rtl:group-hover:-translate-x-0.5" />
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href={site.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium text-fg-2 transition-all hover:border-accent/60 hover:text-fg hover:shadow-[0_10px_30px_-16px_rgba(20,92,255,0.4)]"
-                    >
-                      <GithubIcon className="size-4 text-fg-3 transition-colors group-hover:text-accent" />
-                      GitHub
-                      <ArrowUpRight className="size-3.5 text-fg-3 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent rtl:group-hover:-translate-x-0.5" />
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href={site.instagram}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium text-fg-2 transition-all hover:border-accent/60 hover:text-fg hover:shadow-[0_10px_30px_-16px_rgba(20,92,255,0.4)]"
-                    >
-                      <InstagramIcon className="size-4 text-fg-3 transition-colors group-hover:text-accent" />
-                      Instagram
-                      <ArrowUpRight className="size-3.5 text-fg-3 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent rtl:group-hover:-translate-x-0.5" />
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href={site.facebook}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium text-fg-2 transition-all hover:border-accent/60 hover:text-fg hover:shadow-[0_10px_30px_-16px_rgba(20,92,255,0.4)]"
-                    >
-                      <FacebookIcon className="size-4 text-fg-3 transition-colors group-hover:text-accent" />
-                      Facebook
-                      <ArrowUpRight className="size-3.5 text-fg-3 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent rtl:group-hover:-translate-x-0.5" />
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </Reveal>
-
-            {/* Open-to card */}
-            <Reveal delay={0.2}>
-              <div className="flex items-start gap-4 rounded-2xl border border-accent/20 bg-accent/[0.04] p-5">
-                <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
-                  <Sparkles className="size-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className={clsx(labelCls, "text-accent")}>{t.contact.openTo}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-fg-2">
-                    {t.contact.openText}
-                  </p>
-                </div>
-              </div>
-            </Reveal>
+    <section id="contact" className="relative scroll-mt-20 bg-white py-20 sm:py-28" aria-labelledby="contact-heading">
+      <Container>
+        <div className="relative isolate overflow-hidden rounded-[2.5rem] bg-[#070c18] px-5 py-16 text-white sm:px-10 sm:py-20 lg:px-14">
+          {/* Ambient backdrop */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_15%_0%,rgba(20,92,255,0.4),transparent_60%)]" />
+            <div className="absolute -end-32 bottom-0 size-[460px] rounded-full bg-[#22d3ee]/10 blur-[130px]" />
+            <div className="bg-grid-dark absolute inset-0 [mask-image:radial-gradient(ellipse_75%_75%_at_40%_15%,black,transparent)]" />
           </div>
 
-          {/* Form */}
-          <Reveal delay={0.15}>
-            <div className="rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_60px_-36px_rgba(12,18,34,0.25)] sm:p-8">
-              <p className={clsx(labelCls, "mb-6 text-fg-3")}>
-                {t.contact.send}
-              </p>
-              <ContactForm emailServiceEnabled={emailServiceEnabled} />
-              <div className="mt-6 border-t border-line pt-5">
-                <Link
-                  href="/start"
-                  className="group inline-flex items-center gap-2 text-sm font-medium text-fg-2 transition-colors hover:text-accent"
-                >
-                  {isAr ? "أو املأ استبيان سريع عن مشروعك" : "Or take the quick project questionnaire"}
-                  <ArrowRight className="size-4 transition-transform group-hover:-translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:translate-x-0.5" />
-                </Link>
+          <div className="relative">
+            <SectionHeading
+              tone="dark"
+              index="05"
+              eyebrow={t.contact.eyebrow}
+              title={t.contact.title}
+            />
+
+            <div className="grid gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+              <div className="flex flex-col gap-10">
+                {/* Direct email */}
+                <Reveal>
+                  <div>
+                    <p className={clsx(labelCls, "text-white/40")}>{t.contact.email}</p>
+                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-4">
+                      <a
+                        href={`mailto:${site.email}`}
+                        className="group inline-flex items-center gap-3 break-all font-display text-2xl font-medium tracking-tight text-white transition-colors hover:text-[#9db9ff] sm:text-3xl"
+                      >
+                        {site.email}
+                        <ArrowUpRight className="size-6 shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={copyEmail}
+                        className={clsx(
+                          "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+                          copied
+                            ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
+                            : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/35 hover:text-white"
+                        )}
+                        aria-live="polite"
+                      >
+                        {copied ? (
+                          <Check className="size-4" aria-hidden="true" />
+                        ) : (
+                          <Copy className="size-4" aria-hidden="true" />
+                        )}
+                        {copied ? t.contact.copied : t.contact.copy}
+                      </button>
+                    </div>
+                  </div>
+                </Reveal>
+
+                {/* Social links */}
+                <Reveal delay={0.1}>
+                  <div>
+                    <p className={clsx(labelCls, "text-white/40")}>{t.contact.elsewhere}</p>
+                    <ul className="mt-4 flex flex-wrap gap-3">
+                      {[
+                        { href: site.linkedin, label: "LinkedIn", Icon: LinkedinIcon },
+                        { href: site.github, label: "GitHub", Icon: GithubIcon },
+                        { href: site.instagram, label: "Instagram", Icon: InstagramIcon },
+                        { href: site.facebook, label: "Facebook", Icon: FacebookIcon },
+                      ].map(({ href, label, Icon }) => (
+                        <li key={label}>
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={socialLinkCls}
+                          >
+                            <Icon className="size-4 text-white/50 transition-colors group-hover:text-[#9db9ff]" />
+                            {label}
+                            <ArrowUpRight className="size-3.5 text-white/35 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#9db9ff] rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Reveal>
+
+                {/* Open-to card */}
+                <Reveal delay={0.2}>
+                  <div className="flex items-start gap-4 rounded-2xl border border-[#8fb0ff]/20 bg-[#8fb0ff]/[0.07] p-5">
+                    <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[#8fb0ff]/15 text-[#9db9ff]">
+                      <Sparkles className="size-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className={clsx(labelCls, "text-[#9db9ff]")}>{t.contact.openTo}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-white/65">
+                        {t.contact.openText}
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
               </div>
+
+              {/* Form card */}
+              <Reveal delay={0.15}>
+                <div className="rounded-[1.75rem] bg-white p-6 text-fg shadow-[0_35px_90px_-30px_rgba(0,0,0,0.65)] sm:p-8">
+                  <p className={clsx(labelCls, "mb-6 text-fg-3")}>{t.contact.send}</p>
+                  <ContactForm emailServiceEnabled={emailServiceEnabled} />
+                  <div className="mt-6 border-t border-line pt-5">
+                    <Link
+                      href="/start"
+                      className="group inline-flex items-center gap-2 text-sm font-medium text-fg-2 transition-colors hover:text-accent"
+                    >
+                      {isAr ? "أو املأ استبيان سريع عن مشروعك" : "Or take the quick project questionnaire"}
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
+                    </Link>
+                  </div>
+                </div>
+              </Reveal>
             </div>
-          </Reveal>
+          </div>
         </div>
       </Container>
     </section>

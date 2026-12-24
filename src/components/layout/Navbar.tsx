@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useScroll, motion, AnimatePresence } from "motion/react";
 import { Menu, X, ArrowUpRight, Download } from "lucide-react";
 import { clsx } from "clsx";
@@ -13,11 +15,17 @@ type ActiveSection = (typeof sectionIds)[number] | null;
 
 export function Navbar() {
   const { locale, t, setLocale } = useLocale();
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<ActiveSection>(null);
   const { scrollYProgress } = useScroll();
+  // The home hero and project case-study headers are dark: keep the header in
+  // light-on-dark mode until the page scrolls or the mobile menu opens.
+  const isDarkHeroPage = isHome || pathname.startsWith("/projects/");
+  const onDark = isDarkHeroPage && !scrolled && !open;
 
   useEffect(() => {
     let last = window.scrollY;
@@ -34,6 +42,7 @@ export function Navbar() {
   }, [open]);
 
   useEffect(() => {
+    if (!isHome) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -49,7 +58,7 @@ export function Navbar() {
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-  }, []);
+  }, [isHome]);
 
   // Lock body scroll while the mobile menu is open.
   useEffect(() => {
@@ -60,8 +69,11 @@ export function Navbar() {
   }, [open]);
 
   function handleNavClick(e: React.MouseEvent<HTMLAnchorElement>, href: string) {
-    e.preventDefault();
     setOpen(false);
+    // On the home page, scroll smoothly to the section. On other pages let
+    // Next.js navigate to the home page section first.
+    if (!isHome) return;
+    e.preventDefault();
     // Wait for the menu close transition before scrolling.
     setTimeout(() => scrollToHash(href), open ? 350 : 0);
   }
@@ -69,15 +81,15 @@ export function Navbar() {
   return (
     <>
       <motion.div
-        className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-accent"
+        className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-gradient-to-r from-accent via-[#3b82f6] to-cyan-400"
         style={{ scaleX: scrollYProgress }}
       />
       <header
         className={clsx(
-          "fixed inset-x-0 top-0 z-50 transition-[transform,colors] duration-300",
+          "fixed inset-x-0 top-0 z-50 transition-[transform,background-color,border-color,color] duration-300",
           hidden && !open ? "-translate-y-full" : "translate-y-0",
           scrolled || open
-            ? "border-b border-line bg-ink/85 backdrop-blur-md"
+            ? "border-b border-line bg-white/80 backdrop-blur-xl"
             : "border-b border-transparent bg-transparent"
         )}
       >
@@ -85,45 +97,55 @@ export function Navbar() {
           className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between px-5 sm:px-8 lg:h-[72px] lg:px-12"
           aria-label="Primary"
         >
-          <a
-            href="#top"
+          <Link
+            href={isHome ? "#top" : "/"}
             onClick={(e) => handleNavClick(e, "#top")}
-            className="font-display text-sm font-semibold tracking-[0.08em] text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            className={clsx(
+              "font-display text-sm font-semibold tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-accent",
+              onDark ? "text-white" : "text-fg"
+            )}
           >
             {locale === "ar" ? (
               <>
-                كريم <span className="text-accent">إبراهيم</span>
+                كريم <span className={onDark ? "text-[#7da2ff]" : "text-accent"}>إبراهيم</span>
               </>
             ) : (
               <>
-                KAREEM<span className="text-accent">.</span>IBRAHEM
+                KAREEM<span className={onDark ? "text-[#7da2ff]" : "text-accent"}>.</span>IBRAHEM
               </>
             )}
-          </a>
+          </Link>
 
           <ul className="hidden items-center gap-8 lg:flex">
             {navLinks.map((link, i) => {
               const labels = [t.nav.work, t.nav.about, t.nav.expertise, t.nav.contact];
-              const isActive = active === link.href.slice(1);
+              const isActive = isHome && active === link.href.slice(1);
               return (
                 <li key={link.href}>
-                  <a
-                    href={link.href}
+                  <Link
+                    href={isHome ? link.href : `/${link.href}`}
                     onClick={(e) => handleNavClick(e, link.href)}
                     aria-current={isActive ? "true" : undefined}
                     className={clsx(
                       "group relative text-sm font-medium transition-colors",
-                      isActive ? "text-accent" : "text-fg-2 hover:text-fg"
+                      isActive
+                        ? onDark
+                          ? "text-[#9db9ff]"
+                          : "text-accent"
+                        : onDark
+                          ? "text-white/70 hover:text-white"
+                          : "text-fg-2 hover:text-fg"
                     )}
                   >
                     {labels[i]}
                     <span
                       className={clsx(
-                        "absolute inset-x-0 -bottom-1 h-0.5 rounded-full bg-accent transition-all duration-300",
+                        "absolute inset-x-0 -bottom-1 h-0.5 rounded-full transition-all duration-300",
+                        onDark ? "bg-[#9db9ff]" : "bg-accent",
                         isActive ? "w-full" : "w-0 group-hover:w-full"
                       )}
                     />
-                  </a>
+                  </Link>
                 </li>
               );
             })}
@@ -133,7 +155,12 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setLocale(locale === "en" ? "ar" : "en")}
-              className="inline-flex h-10 items-center justify-center rounded-full border border-line px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-fg-2 transition-colors hover:border-accent hover:text-accent"
+              className={clsx(
+                "inline-flex h-10 items-center justify-center rounded-full border px-4 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors",
+                onDark
+                  ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white"
+                  : "border-line text-fg-2 hover:border-accent hover:text-accent"
+              )}
               aria-label={locale === "en" ? "Switch to Arabic" : "Switch to English"}
             >
               {t.toggle}
@@ -142,7 +169,7 @@ export function Navbar() {
               <a
                 href={site.cvPath}
                 download="Kareem-Ibrahem-CV.pdf"
-                className="hidden items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover sm:inline-flex"
+                className="hidden items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-[0_12px_30px_-12px_rgba(20,92,255,0.8)] transition-colors hover:bg-accent-hover sm:inline-flex"
               >
                 <Download className="size-3.5" aria-hidden="true" />
                 {locale === "ar" ? "تحميل السيرة" : "Download CV"}
@@ -153,7 +180,12 @@ export function Navbar() {
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label={open ? (locale === "ar" ? "إغلاق القائمة" : "Close menu") : (locale === "ar" ? "فتح القائمة" : "Open menu")}
-              className="inline-flex size-10 items-center justify-center rounded-full border border-line text-fg transition-colors hover:border-fg-3"
+              className={clsx(
+                "inline-flex size-10 items-center justify-center rounded-full border transition-colors lg:hidden",
+                onDark
+                  ? "border-white/20 bg-white/[0.04] text-white hover:border-white/45"
+                  : "border-line text-fg hover:border-fg-3"
+              )}
             >
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
@@ -179,8 +211,8 @@ export function Navbar() {
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.08 + i * 0.06, duration: 0.4 }}
                   >
-                    <a
-                      href={link.href}
+                    <Link
+                      href={isHome ? link.href : `/${link.href}`}
                       onClick={(e) => handleNavClick(e, link.href)}
                       className="group flex items-baseline gap-4 py-3"
                     >
@@ -190,7 +222,7 @@ export function Navbar() {
                       <span className="font-display text-4xl font-medium tracking-tight text-fg transition-colors group-hover:text-accent">
                         {[t.nav.work, t.nav.about, t.nav.expertise, t.nav.contact][i]}
                       </span>
-                    </a>
+                    </Link>
                   </motion.li>
                 ))}
               </ul>

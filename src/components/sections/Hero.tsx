@@ -2,13 +2,17 @@
 
 import { useRef } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, MapPin, Sparkles } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
 import { site } from "@/lib/site";
 import { scrollToHash } from "@/lib/scroll";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { useLocale } from "@/lib/i18n";
+
+const ringText = Array.from("OPEN TO WORK · LET'S TALK · ").map((ch) =>
+  ch === " " ? "\u00A0" : ch
+);
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
@@ -22,6 +26,12 @@ export function Hero() {
     ? "text-sm font-medium"
     : "font-mono text-[11px] font-medium uppercase tracking-[0.18em]";
 
+  const stats = [
+    { value: "2020", label: isAr ? "بدأت البناء" : "Building since" },
+    { value: "04", label: isAr ? "دراسات حالة" : "Case studies" },
+    { value: "AR · EN", label: isAr ? "لغتان" : "Languages" },
+  ];
+
   useGSAP(
     () => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -30,27 +40,33 @@ export function Hero() {
 
       tl.fromTo(
         "[data-hero-fade]",
-        { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.9, stagger: 0.1 },
-        0.15
+        { opacity: 0, y: 22 },
+        { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 },
+        0.12
       )
         .fromTo(
           "[data-hero-line] > span",
           { yPercent: 115 },
           { yPercent: 0, duration: 1.15, stagger: 0.12 },
+          0.28
+        )
+        .fromTo(
+          "[data-hero-frame]",
+          { opacity: 0, scale: 0.94, rotate: isAr ? -3 : 3 },
+          { opacity: 1, scale: 1, rotate: 0, duration: 1.3, ease: "power3.out" },
           0.3
         )
         .fromTo(
           "[data-hero-portrait]",
-          { scale: 1.08 },
+          { scale: 1.12 },
           { scale: 1, duration: 1.6, ease: "power3.out" },
-          0.2
+          0.3
         )
         .fromTo(
-          "[data-hero-frame]",
-          { opacity: 0, x: isAr ? 16 : -16, y: 16 },
-          { opacity: 1, x: 0, y: 0, duration: 1.1 },
-          0.6
+          "[data-hero-float]",
+          { opacity: 0, y: 18, scale: 0.94 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.7, stagger: 0.12, ease: "back.out(1.6)" },
+          0.9
         );
     },
     { scope: ref }
@@ -60,115 +76,123 @@ export function Hero() {
     <section
       id="top"
       ref={ref}
-      className="relative flex min-h-svh flex-col overflow-hidden pt-16 lg:pt-[72px]"
+      className="relative isolate overflow-hidden bg-[#070c18] pt-16 text-white lg:pt-[72px]"
       aria-label={isAr ? "المقدمة" : "Introduction"}
     >
-      {/* Soft blue ambient glow */}
-      <div className="pointer-events-none absolute -top-32 -end-[10%] h-[560px] w-[560px] rounded-full bg-accent/[0.07] blur-[140px]" />
-      <div className="pointer-events-none absolute -bottom-[20%] -start-[10%] h-[480px] w-[480px] rounded-full bg-accent/[0.04] blur-[140px]" />
+      {/* Ambient backdrop */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_60%_at_50%_-10%,rgba(20,92,255,0.42),transparent_65%)]" />
+        <div className="absolute -start-40 top-1/3 size-[520px] rounded-full bg-[#22d3ee]/10 blur-[140px]" />
+        <div className="absolute -end-40 bottom-0 size-[620px] rounded-full bg-[#145cff]/25 blur-[160px]" />
+        <div className="bg-grid-dark absolute inset-0 [mask-image:radial-gradient(ellipse_75%_70%_at_50%_35%,black,transparent)]" />
+      </div>
 
-      <div className="relative mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-center px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
-        <div className="grid items-center gap-14 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
-          {/* Left: copy */}
-          <div className="relative isolate">
-            {/* Availability pill */}
-            <div data-hero-fade className="mb-8">
-              <span className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-4 py-2 text-sm text-fg-2 shadow-sm">
+      <div className="relative mx-auto flex min-h-[calc(100svh-64px)] w-full max-w-[1400px] flex-col px-5 sm:px-8 lg:min-h-[calc(100svh-72px)] lg:px-12">
+        <div className="grid flex-1 items-center gap-10 py-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6 sm:py-14 md:gap-8 lg:grid-cols-[1.12fr_0.88fr] lg:gap-10 lg:py-12">
+          {/* Copy */}
+          <div className="relative">
+            {/* Compact portrait beside the copy on small screens */}
+            <div data-hero-fade className="mb-7 flex items-center gap-4 sm:hidden">
+              <div className="relative shrink-0 rounded-[1.4rem] bg-gradient-to-br from-white/45 via-white/5 to-[#3b82f6]/80 p-px shadow-[0_18px_45px_-18px_rgba(20,92,255,0.85)]">
+                <div className="relative h-[100px] w-20 overflow-hidden rounded-[calc(1.4rem-1px)] bg-[#0b1426]">
+                  <Image
+                    src="/images/portrait.webp"
+                    alt={isAr ? "صورة شخصية لكريم إبراهيم" : "Portrait of Kareem Ibrahem"}
+                    fill
+                    sizes="80px"
+                    className="object-cover object-[center_14%]"
+                    loading="eager"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 rounded-[calc(1.4rem-1px)] ring-1 ring-inset ring-white/10"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#070c18]/75 to-transparent"
+                  />
+                </div>
+                <span
+                  aria-hidden
+                  className="absolute -bottom-1 -end-1 flex size-4 items-center justify-center rounded-full border-2 border-[#070c18] bg-emerald-400"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-[1.65rem] font-medium leading-[1.2] tracking-tight text-white">
+                  {isAr ? "كريم إبراهيم" : "Kareem Ibrahem"}
+                </p>
+                <p className="mt-1 text-sm font-medium text-[#8fb0ff]">
+                  {isAr ? "مطوّر متكامل" : site.role}
+                </p>
+                <span className="mt-2.5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-white/80 backdrop-blur">
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:animate-none" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
+                  </span>
+                  {t.hero.available}
+                </span>
+              </div>
+            </div>
+
+            <div data-hero-fade className="hidden flex-wrap items-center gap-x-4 gap-y-3 sm:flex">
+              <span className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-white/80 backdrop-blur">
                 <span className="relative flex size-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:animate-none" />
-                  <span className="relative inline-flex size-2 rounded-full bg-accent" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:animate-none" />
+                  <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
                 </span>
                 {t.hero.available}
               </span>
+              <span className={`${labelStyle} text-white/35`}>{t.hero.volume}</span>
             </div>
 
             {/* Name + role */}
-            <div data-hero-fade className="mb-6 flex items-center gap-3">
-              <span aria-hidden className="h-px w-10 bg-accent max-sm:bg-white/40" />
-              <p className={`${labelStyle} text-accent max-sm:text-white/70`}>
-                <span className="text-fg max-sm:text-white">{site.name}</span>
-                <span className="mx-2 text-fg-3 max-sm:text-white/40" aria-hidden>
+            <div data-hero-fade className="hidden items-center gap-3 sm:flex sm:mt-7 lg:mt-9">
+              <span
+                aria-hidden
+                className="h-px w-10 bg-gradient-to-r from-accent to-cyan-300 rtl:bg-gradient-to-l"
+              />
+              <p className={labelStyle}>
+                <span className="text-white">{site.name}</span>
+                <span className="mx-2 text-white/25" aria-hidden>
                   /
                 </span>
-                {isAr ? "مطوّر متكامل" : site.role}
+                <span className="text-[#8fb0ff]">{isAr ? "مطوّر متكامل" : site.role}</span>
               </p>
             </div>
 
-            <div className="relative">
-              {/* Large circular portrait backdrop — phones only, headline sits on it */}
-              <div
-                aria-hidden
-                className="absolute left-1/2 top-1/2 -z-10 size-[130vw] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full sm:hidden"
-              >
-                <Image
-                  src="/images/portrait.webp"
-                  alt=""
-                  fill
-                  sizes="130vw"
-                  className="object-cover object-[center_20%]"
-                />
-              </div>
-
-              <div className="flex items-center gap-5 lg:block lg:gap-0">
-                {/* Circular portrait beside the headline — tablets only */}
-                <div className="hidden size-24 shrink-0 self-start overflow-hidden rounded-full border border-line bg-surface shadow-[0_16px_36px_-16px_rgba(12,18,34,0.35)] ring-2 ring-accent/15 sm:block sm:size-28 lg:hidden">
-                  <Image
-                    src="/images/portrait.webp"
-                    alt=""
-                    fill
-                    sizes="112px"
-                    className="object-cover object-[center_20%]"
-                    aria-hidden
-                  />
-                </div>
-
-              <h1 className="min-w-0 flex-1 font-display text-[11.5vw] font-medium leading-[1.18] tracking-[-0.01em] text-fg [text-wrap:balance] max-sm:text-white sm:text-[7.5vw] lg:flex-none lg:text-[4.4rem] xl:text-[5.2rem]">
-              {headlineLines.map((line, i) => (
-                <span
-                  key={line}
-                  data-hero-line
-                  className="block overflow-hidden pb-2"
-                >
-                  <span className="block will-change-transform">
-                    {i === headlineLines.length - 1 ? (
-                      isAr ? (
-                        <>
-                          <span className="text-fg max-sm:text-white">إلى </span>
-                          <span className="text-accent max-sm:text-[#9db9ff]">واقع.</span>
-                        </>
+            <h1 className="mt-0 font-display text-[2.3rem] font-medium leading-[1.15] tracking-[-0.03em] text-white sm:mt-5 sm:text-[2.1rem] sm:leading-[1.1] md:mt-6 md:text-[2.75rem] lg:text-[4.1rem] xl:text-[4.7rem]">
+              {headlineLines.map((line, i) => {
+                const last = i === headlineLines.length - 1;
+                return (
+                  <span key={line} data-hero-line className="block overflow-hidden pb-1.5">
+                    <span className="block will-change-transform">
+                      {last ? (
+                        <span className="bg-gradient-to-r from-[#5b8cff] via-[#7dd3fc] to-[#5b8cff] bg-clip-text text-transparent rtl:bg-gradient-to-l">
+                          {line}
+                        </span>
                       ) : (
-                        <>
-                          <span className="text-fg max-sm:text-white">into </span>
-                          <span className="text-accent max-sm:text-[#9db9ff]">reality.</span>
-                        </>
-                      )
-                    ) : (
-                      line
-                    )}
+                        line
+                      )}
+                    </span>
                   </span>
-                </span>
-              ))}
-              </h1>
-              </div>
+                );
+              })}
+            </h1>
 
             <p
               data-hero-fade
-              className="mt-8 max-w-xl text-lg leading-relaxed text-fg-2 max-sm:text-white/80 sm:text-xl sm:leading-relaxed"
+              className="mt-6 max-w-xl text-base leading-relaxed text-white/65 sm:text-[15px] sm:leading-relaxed md:text-base lg:mt-7 lg:text-lg lg:leading-relaxed"
             >
               {t.hero.description}
             </p>
-            </div>
 
             {/* Actions */}
-            <div
-              className="mt-10 flex flex-wrap items-center gap-3"
-              data-hero-fade
-            >
+            <div data-hero-fade className="mt-8 flex flex-wrap items-center gap-2.5 sm:gap-3 lg:mt-9">
               <Magnetic>
                 <button
                   type="button"
                   onClick={() => scrollToHash("#work")}
-                  className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 text-sm font-medium text-white shadow-[0_12px_30px_-12px] shadow-accent/60 transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                  className="group inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3.5 text-sm font-medium text-white shadow-[0_18px_50px_-16px_rgba(20,92,255,0.9)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:px-7 lg:py-4"
                 >
                   {t.hero.work}
                   <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" />
@@ -181,57 +205,133 @@ export function Hero() {
                     e.preventDefault();
                     scrollToHash("#contact");
                   }}
-                  className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface px-7 py-4 text-sm font-medium text-fg transition-colors hover:border-fg-3 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                  className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3.5 text-sm font-medium text-white backdrop-blur transition-colors hover:border-white/35 hover:bg-white/[0.09] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:px-7 lg:py-4"
                 >
                   {t.hero.talk}
-                  <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 rtl:-scale-x-100" />
+                  <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
                 </a>
               </Magnetic>
               <a
                 href={site.cvPath}
                 download="Kareem-Ibrahem-CV.pdf"
-                className="group relative z-10 inline-flex items-center gap-1.5 px-3 py-4 text-sm font-medium text-fg-2 transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                className="group relative z-10 inline-flex items-center gap-2 px-2.5 py-3.5 text-sm font-medium text-white/70 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:px-3 lg:py-4"
               >
                 {t.hero.cv}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
               </a>
             </div>
+
+            {/* Quick facts */}
+            <dl
+              data-hero-fade
+              className="mt-8 grid max-w-lg grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur rtl:divide-x-reverse lg:mt-10"
+            >
+              {stats.map((s) => (
+                <div key={s.label} className="px-4 py-3.5 lg:px-5 lg:py-4">
+                  <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40 rtl:font-sans rtl:text-xs rtl:tracking-normal">
+                    {s.label}
+                  </dt>
+                  <dd className="mt-1 font-display text-base font-medium tracking-tight text-white sm:text-lg lg:text-xl">
+                    {s.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
-          {/* Right: portrait — desktop only; smaller screens use the circular treatments above */}
-          <div data-hero-fade className="hidden justify-center lg:flex lg:justify-end">
-            <div className="relative w-full max-w-[360px]">
-              {/* Offset outline frame behind the portrait */}
-              <div
-                data-hero-frame
-                aria-hidden
-                className="absolute inset-0 translate-x-4 translate-y-4 rounded-3xl border border-accent/40 rtl:-translate-x-4"
-              />
+          {/* Portrait — inline beside the copy from small tablets up */}
+          <div
+            data-hero-fade
+            className="relative mx-auto hidden w-[172px] sm:block md:w-[240px] lg:w-full lg:max-w-[430px]"
+          >
+            {/* Glow */}
+            <div
+              aria-hidden
+              className="absolute -inset-5 -z-10 bg-[radial-gradient(circle_at_30%_20%,rgba(125,211,252,0.4),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(20,92,255,0.55),transparent_60%)] blur-2xl lg:-inset-8"
+            />
 
-              <div className="animate-float relative aspect-[4/5] overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_30px_70px_-30px_rgba(12,18,34,0.3)]">
+            {/* Gradient frame */}
+            <div
+              data-hero-frame
+              className="relative rounded-[1.75rem] bg-gradient-to-br from-white/35 via-white/5 to-[#3b82f6]/70 p-px shadow-[0_45px_110px_-35px_rgba(0,0,0,0.9)] lg:rounded-[2.25rem]"
+            >
+              <div className="animate-float relative aspect-[4/5] overflow-hidden rounded-[calc(1.75rem-1px)] bg-[#0b1426] lg:rounded-[calc(2.25rem-1px)]">
                 <div data-hero-portrait className="absolute inset-0">
                   <Image
                     src="/images/portrait.webp"
-                    alt={
-                      isAr
-                        ? "صورة شخصية لكريم إبراهيم"
-                        : "Portrait of Kareem Ibrahem"
-                    }
+                    alt={isAr ? "صورة شخصية لكريم إبراهيم" : "Portrait of Kareem Ibrahem"}
                     fill
-                    sizes="(max-width: 1024px) 85vw, 360px"
-                    className="object-cover object-top"
-                    priority
+                    sizes="(max-width: 767px) 172px, (max-width: 1023px) 240px, (max-width: 1400px) 38vw, 430px"
+                    className="object-cover object-[center_16%]"
+                    loading="eager"
+                    fetchPriority="high"
                   />
                 </div>
-                <div className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-fg/10" />
-              </div>
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#070c18]/90 via-[#070c18]/25 to-transparent"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 rounded-[calc(1.75rem-1px)] ring-1 ring-inset ring-white/10 lg:rounded-[calc(2.25rem-1px)]"
+                />
 
-              {/* Location badge */}
-              <div className="absolute -bottom-5 start-5 inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-medium text-fg shadow-lg">
-                <MapPin className="size-4 text-accent" aria-hidden />
-                {site.location}
-                <span aria-hidden className="h-3.5 w-px bg-line" />
-                <span className="text-fg-2">{isAr ? "مطور متكامل" : "Full-Stack"}</span>
+                {/* Location chip */}
+                <div
+                  data-hero-float
+                  className="absolute bottom-2.5 start-2.5 hidden items-center gap-1.5 rounded-full border border-white/15 bg-[#070c18]/65 px-2.5 py-1.5 text-[10px] font-medium text-white backdrop-blur-md md:inline-flex md:bottom-3 md:start-3 md:gap-2 md:px-3.5 md:py-2 md:text-xs lg:bottom-4 lg:start-4"
+                >
+                  <MapPin className="size-3.5 text-[#7dd3fc]" aria-hidden />
+                  {isAr ? "مصر" : site.location}
+                  <span aria-hidden className="h-3 w-px bg-white/20" />
+                  <span className="text-white/65">{isAr ? "عن بُعد · عالميًا" : "Remote · Worldwide"}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Floating focus chip */}
+            <div
+              data-hero-float
+              className="absolute -end-2 -top-5 hidden items-center gap-2.5 rounded-2xl border border-white/15 bg-[#0b1426]/80 px-4 py-3 text-xs font-medium text-white shadow-2xl backdrop-blur-xl lg:inline-flex lg:-end-5"
+            >
+              <span className="inline-flex size-8 items-center justify-center rounded-xl bg-accent/25 text-[#9db9ff]">
+                <Sparkles className="size-4" aria-hidden />
+              </span>
+              <span>
+                <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-white/45">
+                  {isAr ? "التركيز" : "Focus"}
+                </span>
+                {isAr ? "ويب متكامل · ذكاء اصطناعي" : "Full-Stack · AI"}
+              </span>
+            </div>
+
+            {/* Rotating availability badge */}
+            <div
+              data-hero-float
+              className="absolute -bottom-4 -end-2 size-14 md:-bottom-5 md:size-24 lg:-bottom-7 lg:-end-5 lg:size-28"
+            >
+              <div className="relative flex size-full items-center justify-center rounded-full border border-white/15 bg-[#070c18]/90 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)] backdrop-blur-xl">
+                {/* Circular text built from individual glyphs (CSS-only, reliable across browsers) */}
+                <div
+                  dir="ltr"
+                  aria-hidden
+                  className="spin-slow absolute inset-0 font-mono font-semibold text-white/70 [--ring-radius:20px] text-[6px] md:[--ring-radius:34px] md:text-[8px] lg:[--ring-radius:41px] lg:text-[9.5px]"
+                >
+                  {ringText.map((ch, i) => (
+                    <span
+                      key={i}
+                      className="absolute left-1/2 top-1/2 leading-none"
+                      style={{
+                        transform: `translate(-50%, -50%) rotate(${(i * 360) / ringText.length}deg) translateY(calc(-1 * var(--ring-radius)))`,
+                      }}
+                    >
+                      {ch}
+                    </span>
+                  ))}
+                </div>
+                <span className="inline-flex size-7 items-center justify-center rounded-full bg-accent text-white shadow-[0_10px_24px_-8px_rgba(20,92,255,0.9)] md:size-9 lg:size-10">
+                  <ArrowUpRight className="size-3 rtl:-scale-x-100 md:size-3.5 lg:size-4" aria-hidden />
+                </span>
               </div>
             </div>
           </div>
@@ -240,14 +340,15 @@ export function Hero() {
         {/* Bottom meta strip */}
         <div
           data-hero-fade
-          className="mt-20 grid grid-cols-2 items-center gap-4 border-t border-line pt-6 text-fg-3 sm:grid-cols-3"
+          className={`flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-6 text-white/45 ${labelStyle}`}
         >
-          <span className={labelStyle}>{t.hero.stack}</span>
-          <span className={`${labelStyle} hidden text-center sm:inline`}>
+          <span>{t.hero.stack}</span>
+          <span className="hidden items-center gap-2 sm:inline-flex">
             {t.hero.scroll}
+            <ArrowDown className="size-3.5 animate-bounce motion-reduce:animate-none" aria-hidden />
           </span>
-          <span className={`${labelStyle} text-end`}>
-            {isAr ? "منذ 2020" : "Est. 2020"}
+          <span>
+            {isAr ? "منذ 2020" : "Est. 2020"} · {isAr ? "مصر" : site.location}
           </span>
         </div>
       </div>

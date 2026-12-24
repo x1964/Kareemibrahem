@@ -5,6 +5,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SmoothScroll } from "@/components/animations/SmoothScroll";
+import { PortfolioAssistant } from "@/components/ai/PortfolioAssistant";
 import { site } from "@/lib/site";
 import { LocaleProvider } from "@/lib/i18n";
 
@@ -29,10 +30,10 @@ const thmanyahDisplay = localFont({
   ],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kareem-iota.vercel.app";
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+  metadataBase: new URL(siteUrl),
   title: {
     default: `${site.name} — ${site.role}`,
     template: `%s — ${site.name}`,
@@ -53,11 +54,20 @@ export const metadata: Metadata = {
     siteName: site.name,
     title: `${site.name} — ${site.role}`,
     description: site.description,
+    images: [
+      {
+        url: "/images/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: `${site.name} — ${site.role}`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: `${site.name} — ${site.role}`,
     description: site.description,
+    images: ["/images/og-image.png"],
   },
   robots: { index: true, follow: true },
   icons: { icon: "/images/icon.webp" },
@@ -69,13 +79,20 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+/** Applies a stored English locale before first paint to avoid an RTL/language flash. */
+const localeInitScript = `(function(){try{var l=localStorage.getItem("portfolio-locale");if(l==="en"){var d=document.documentElement;d.lang="en";d.dir="ltr";d.classList.add("locale-pending");setTimeout(function(){d.classList.remove("locale-pending")},3000)}}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ar"
       dir="rtl"
+      suppressHydrationWarning
       className={`${manrope.variable} ${jetbrainsMono.variable} ${thmanyahDisplay.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: localeInitScript }} />
+      </head>
       <body
         suppressHydrationWarning
         className="flex min-h-full flex-col bg-ink font-sans text-fg"
@@ -94,6 +111,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
           <Footer />
         </SmoothScroll>
+        <PortfolioAssistant />
         </LocaleProvider>
       </body>
     </html>

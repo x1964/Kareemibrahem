@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { ScrollTrigger } from "@/lib/gsap";
 
 export type Locale = "en" | "ar";
@@ -80,6 +80,23 @@ type Dictionary = {
     placeholder: string;
   };
   notFound: { code: string; title: string; body: string; back: string };
+  assistant: {
+    launcher: string;
+    openLabel: string;
+    close: string;
+    title: string;
+    subtitle: string;
+    greeting: string;
+    suggestions: string[];
+    placeholder: string;
+    send: string;
+    you: string;
+    clear: string;
+    error: string;
+    offline: string;
+    disclaimer: string;
+    newChat: string;
+  };
   toggle: string;
 };
 
@@ -163,6 +180,28 @@ const en: Dictionary = {
     title: "This page doesn't exist.",
     body: "The link may be broken, or the page may have moved.",
     back: "Back to home",
+  },
+  assistant: {
+    launcher: "Ask AI",
+    openLabel: "Open Kareem's AI assistant",
+    close: "Close assistant",
+    title: "Kareem's AI Assistant",
+    subtitle: "AI-powered · knows this portfolio",
+    greeting: "Hi! I'm Kareem's AI assistant. Ask me about his experience, projects, stack, or the best way to get in touch.",
+    suggestions: [
+      "What's your tech stack?",
+      "Show me your best projects",
+      "How do you use AI?",
+      "How can I contact you?",
+    ],
+    placeholder: "Ask about experience or projects…",
+    send: "Send message",
+    you: "You",
+    clear: "New chat",
+    error: "The assistant couldn't respond right now. Please try again or email Kareem directly.",
+    offline: "Local mode",
+    disclaimer: "AI can make mistakes — verify important details.",
+    newChat: "Start a new chat",
   },
   toggle: "العربية",
 };
@@ -248,37 +287,91 @@ const ar: Dictionary = {
     body: "قد يكون الرابط غير صحيح أو أن الصفحة انتقلت.",
     back: "العودة للرئيسية",
   },
+  assistant: {
+    launcher: "اسأل الذكاء الاصطناعي",
+    openLabel: "افتح مساعد كريم الذكي",
+    close: "إغلاق المساعد",
+    title: "مساعد كريم الذكي",
+    subtitle: "مدعوم بالذكاء الاصطناعي · يعرف هذا الملف",
+    greeting: "أهلًا! أنا مساعد كريم الذكي. اسألني عن خبراته، مهاراته، مشاريعه، أو أفضل طريقة للتواصل معه.",
+    suggestions: [
+      "ما هي مهاراتك التقنية؟",
+      "أرني أفضل مشاريعك",
+      "كيف تستخدم الذكاء الاصطناعي؟",
+      "كيف أتواصل معك؟",
+    ],
+    placeholder: "اسأل عن الخبرات أو المشاريع…",
+    send: "إرسال الرسالة",
+    you: "أنت",
+    clear: "محادثة جديدة",
+    error: "تعذّر الاتصال بالمساعد الآن. جرّب مرة أخرى أو راسل كريم عبر البريد مباشرة.",
+    offline: "وضع محلي",
+    disclaimer: "قد يخطئ الذكاء الاصطناعي — تحقق من التفاصيل المهمة.",
+    newChat: "بدء محادثة جديدة",
+  },
   toggle: "English",
 };
 
 const DictionaryContext = createContext<{ locale: Locale; t: Dictionary; setLocale: (locale: Locale) => void } | null>(null);
 
+const listeners = new Set<() => void>();
+let cachedLocale: Locale | null = null;
+
+function readStoredLocale(): Locale {
+  try {
+    const saved = window.localStorage.getItem("portfolio-locale");
+    return saved === "en" || saved === "ar" ? saved : "ar";
+  } catch {
+    return "ar";
+  }
+}
+
+function subscribeLocale(callback: () => void) {
+  listeners.add(callback);
+  return () => {
+    listeners.delete(callback);
+  };
+}
+
+function getLocaleSnapshot(): Locale {
+  if (cachedLocale === null) cachedLocale = readStoredLocale();
+  return cachedLocale;
+}
+
+function getServerLocaleSnapshot(): Locale {
+  return "ar";
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("ar");
+  const locale = useSyncExternalStore(subscribeLocale, getLocaleSnapshot, getServerLocaleSnapshot);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const saved = window.localStorage.getItem("portfolio-locale");
-      if (saved === "en" || saved === "ar") setLocaleState(saved);
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+    const root = document.documentElement;
+    // A stored English locale is applied right after hydration — keep the
+    // page hidden until then instead of flashing the Arabic default.
+    if (root.classList.contains("locale-pending") && locale !== "en") return;
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
-    window.localStorage.setItem("portfolio-locale", locale);
+    root.lang = locale;
+    root.dir = locale === "ar" ? "rtl" : "ltr";
+    try {
+      window.localStorage.setItem("portfolio-locale", locale);
+    } catch {
+      // Storage unavailable (private mode) — keep the in-memory locale.
+    }
 
-    // Locale swap changes fonts, direction, and layout — recalculate
-    // scroll-trigger positions once rendering settles.
+    // Locale swap changes fonts, direction, and layout — reveal the page and
+    // recalculate scroll-trigger positions once rendering settles.
     const raf = requestAnimationFrame(() => {
+      root.classList.remove("locale-pending");
       document.fonts?.ready.then(() => ScrollTrigger.refresh());
     });
     return () => cancelAnimationFrame(raf);
   }, [locale]);
 
   function setLocale(value: Locale) {
-    setLocaleState(value);
+    if (cachedLocale === value) return;
+    cachedLocale = value;
+    listeners.forEach((listener) => listener());
   }
 
   return (
