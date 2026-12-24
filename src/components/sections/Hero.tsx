@@ -134,7 +134,7 @@ export function Hero() {
               </div>
             </div>
 
-            <div data-hero-fade className="hidden flex-wrap items-center gap-x-4 gap-y-3 sm:flex">
+            <div data-hero-fade className="hidden items-center sm:flex">
               <span className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-white/80 backdrop-blur">
                 <span className="relative flex size-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:animate-none" />
@@ -142,7 +142,6 @@ export function Hero() {
                 </span>
                 {t.hero.available}
               </span>
-              <span className={`${labelStyle} text-white/35`}>{t.hero.volume}</span>
             </div>
 
             {/* Name + role */}

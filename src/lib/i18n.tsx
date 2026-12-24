@@ -8,7 +8,6 @@ export type Locale = "en" | "ar";
 type Dictionary = {
   nav: { work: string; about: string; expertise: string; contact: string };
   hero: {
-    volume: string;
     intro: string;
     lines: string[];
     description: string;
@@ -103,7 +102,6 @@ type Dictionary = {
 const en: Dictionary = {
   nav: { work: "Work", about: "About", expertise: "Expertise", contact: "Contact" },
   hero: {
-    volume: "Portfolio — Vol. 01",
     intro: "Full-Stack Developer",
     lines: ["I build digital products", "that turn ideas", "into reality."],
     description: "Self-taught developer focused on modern web applications, thoughtful digital experiences, and AI-powered products.",
@@ -209,7 +207,6 @@ const en: Dictionary = {
 const ar: Dictionary = {
   nav: { work: "الأعمال", about: "نبذة", expertise: "مهاراتي", contact: "تواصل" },
   hero: {
-    volume: "ملف الأعمال — الإصدار ٠١",
     intro: "مطور واجهات خلفية وأمامية",
     lines: ["أبني منتجات رقمية", "تحوّل الأفكار", "إلى واقع."],
     description: "مطور تعلّمت العمل ذاتيًا، أركّز على بناء تطبيقات ويب حديثة وتجارب رقمية مدروسة ومنتجات مدعومة بالذكاء الاصطناعي.",
