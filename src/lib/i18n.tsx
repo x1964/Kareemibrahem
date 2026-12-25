@@ -95,6 +95,16 @@ type Dictionary = {
     offline: string;
     disclaimer: string;
     newChat: string;
+    welcome: string;
+    voiceStart: string;
+    voiceStop: string;
+    voiceListening: string;
+    voiceUnsupported: string;
+    voiceDenied: string;
+    voiceError: string;
+    voiceReplyOn: string;
+    voiceReplyOff: string;
+    voiceSpeakWelcome: string;
   };
   toggle: string;
 };
@@ -185,7 +195,7 @@ const en: Dictionary = {
     close: "Close assistant",
     title: "Kareem's AI Assistant",
     subtitle: "AI-powered · knows this portfolio",
-    greeting: "Hi! I'm Kareem's AI assistant. Ask me about his experience, projects, stack, or the best way to get in touch.",
+    greeting: "Hi! I'm Kareem's AI assistant. Ask me about his experience, projects, stack, or the best way to get in touch — type a message or tap the microphone to talk to me.",
     suggestions: [
       "What's your tech stack?",
       "Show me your best projects",
@@ -200,6 +210,16 @@ const en: Dictionary = {
     offline: "Local mode",
     disclaimer: "AI can make mistakes — verify important details.",
     newChat: "Start a new chat",
+    welcome: "Welcome to Kareem's portfolio! 👋 I'm his AI assistant — ask me anything about his work, skills, or how to reach him. You can type, or tap the microphone and talk to me by voice.",
+    voiceStart: "Ask by voice",
+    voiceStop: "Stop listening",
+    voiceListening: "Listening… speak now",
+    voiceUnsupported: "Voice input isn't supported in this browser. Try Chrome, Edge, or Safari.",
+    voiceDenied: "Microphone access is blocked. Allow it from your browser settings to talk to the assistant.",
+    voiceError: "Couldn't hear you clearly — please try again.",
+    voiceReplyOn: "Voice replies on",
+    voiceReplyOff: "Voice replies off",
+    voiceSpeakWelcome: "Play welcome message",
   },
   toggle: "العربية",
 };
@@ -290,7 +310,7 @@ const ar: Dictionary = {
     close: "إغلاق المساعد",
     title: "مساعد كريم الذكي",
     subtitle: "مدعوم بالذكاء الاصطناعي · يعرف هذا الملف",
-    greeting: "أهلًا! أنا مساعد كريم الذكي. اسألني عن خبراته، مهاراته، مشاريعه، أو أفضل طريقة للتواصل معه.",
+    greeting: "أهلًا! أنا مساعد كريم الذكي. اسألني عن خبراته، مهاراته، مشاريعه، أو أفضل طريقة للتواصل معه — اكتب رسالتك أو استخدم الميكروفون واتكلم معايا بالصوت.",
     suggestions: [
       "ما هي مهاراتك التقنية؟",
       "أرني أفضل مشاريعك",
@@ -305,6 +325,16 @@ const ar: Dictionary = {
     offline: "وضع محلي",
     disclaimer: "قد يخطئ الذكاء الاصطناعي — تحقق من التفاصيل المهمة.",
     newChat: "بدء محادثة جديدة",
+    welcome: "أهلًا بيك في بورتفوليو كريم! 👋 أنا مساعده الذكي — اسألني عن شغله ومهاراته أو إزاي تتواصل معاه. اكتبلي، أو دوس على الميكروفون واتكلم معايا بالصوت.",
+    voiceStart: "اسأل بالصوت",
+    voiceStop: "إيقاف الاستماع",
+    voiceListening: "جارٍ الاستماع… اتكلم الآن",
+    voiceUnsupported: "الإدخال الصوتي مش مدعوم في المتصفح ده. جرّب Chrome أو Edge أو Safari.",
+    voiceDenied: "الميكروفون محظور. اسمح للمتصفح باستخدامه من الإعدادات عشان تتكلم مع المساعد.",
+    voiceError: "معرفتش أسمعك بوضوح — جرّب تاني.",
+    voiceReplyOn: "الردود الصوتية مفعّلة",
+    voiceReplyOff: "الردود الصوتية مغلقة",
+    voiceSpeakWelcome: "اسمع الترحيب",
   },
   toggle: "English",
 };

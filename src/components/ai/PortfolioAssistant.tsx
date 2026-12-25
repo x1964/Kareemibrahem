@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowUp, Download, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowUp, Download, Loader2, Mic, RotateCcw, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { clsx } from "clsx";
 import { site } from "@/lib/site";
 import { useLocale } from "@/lib/i18n";
@@ -14,11 +14,80 @@ type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   error?: boolean;
+  welcome?: boolean;
 };
 
 type AssistantMode = "ai" | "local" | "fallback" | "rate-limited" | "error";
 
 type ChatFailure = Error & { userMessage?: string };
+
+type SpeechRecognitionResultLike = {
+  isFinal: boolean;
+  length: number;
+  [index: number]: { transcript: string };
+};
+
+type SpeechRecognitionEventLike = {
+  resultIndex: number;
+  results: {
+    length: number;
+    [index: number]: SpeechRecognitionResultLike;
+  };
+};
+
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+};
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+const SPEECH_PATH_RE =
+  /\/(?:projects\/[a-z0-9-]+|resume\.pdf|start|#(?:work|about|expertise|journey|contact))/gi;
+const SPEECH_EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu;
+
+/** Turns a reply into clean spoken text: no markdown, links, paths, or emoji. */
+function toSpeakable(text: string): string {
+  return text
+    .replace(/\*\*/g, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(SPEECH_PATH_RE, "")
+    .replace(SPEECH_EMOJI_RE, "")
+    .replace(/[•·]/g, "")
+    .replace(/\(\s*[،,.]?\s*\)/g, "")
+    .replace(/\s+([.،,!?])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function pickVoice(synth: SpeechSynthesis, isAr: boolean): SpeechSynthesisVoice | undefined {
+  const voices = synth.getVoices();
+  const region = isAr ? "ar-eg" : "en-us";
+  const prefix = isAr ? "ar" : "en";
+  return (
+    voices.find((voice) => voice.lang.toLowerCase() === region) ??
+    voices.find((voice) => voice.lang.toLowerCase().startsWith(prefix)) ??
+    voices.find((voice) => voice.default)
+  );
+}
 
 const LINK_CLASS =
   "font-medium text-[#9db9ff] underline decoration-[#9db9ff]/35 underline-offset-2 transition-colors hover:text-white break-words";
@@ -121,41 +190,155 @@ export function PortfolioAssistant() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<AssistantMode | null>(null);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceReplies, setVoiceReplies] = useState(true);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   const idRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const voiceRepliesRef = useRef(true);
+  const autoOpenRef = useRef(false);
+  const openRef = useRef(false);
+  const messagesRef = useRef<ChatMessage[]>([]);
 
   const nextId = () => {
     idRef.current += 1;
     return `msg-${idRef.current}`;
   };
 
-  const close = useCallback(() => {
-    setOpen(false);
+  const cancelSpeech = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
   }, []);
 
-  // Focus the input when the panel opens; Escape closes it.
+  const cancelRecognition = useCallback(() => {
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (recognition) {
+      recognition.onstart = null;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      try {
+        recognition.abort();
+      } catch {
+        // Ignore browsers that throw when recognition has already stopped.
+      }
+    }
+    setListening(false);
+  }, []);
+
+  const speak = useCallback(
+    (raw: string) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      const text = toSpeakable(raw);
+      if (!text) return;
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      if (synth.paused) synth.resume();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = isAr ? "ar-EG" : "en-US";
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      const voice = pickVoice(synth, isAr);
+      if (voice) utterance.voice = voice;
+      utterance.onstart = () => setSpeaking(true);
+      utterance.onend = () => setSpeaking(false);
+      utterance.onerror = () => setSpeaking(false);
+      synth.speak(utterance);
+    },
+    [isAr]
+  );
+
+  const close = useCallback(() => {
+    cancelRecognition();
+    cancelSpeech();
+    setOpen(false);
+  }, [cancelRecognition, cancelSpeech]);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  // Focus the input when the panel opens (skip when it auto-opens for the welcome); Escape closes it.
   useEffect(() => {
     if (!open) return;
-    const focusTimer = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 180);
+    const shouldFocus = !autoOpenRef.current;
+    autoOpenRef.current = false;
+    const focusTimer = shouldFocus
+      ? window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 180)
+      : null;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        cancelRecognition();
+        cancelSpeech();
         setOpen(false);
         launcherRef.current?.focus({ preventScroll: true });
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.clearTimeout(focusTimer);
+      if (focusTimer !== null) window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, cancelRecognition, cancelSpeech]);
 
-  // Cancel any in-flight request on unmount.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Cancel any in-flight request, recognition, or speech on unmount.
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      const recognition = recognitionRef.current;
+      recognitionRef.current = null;
+      if (recognition) {
+        try {
+          recognition.abort();
+        } catch {
+          // Ignore browsers that throw when recognition has already stopped.
+        }
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    },
+    []
+  );
+
+  // Greet visitors once per browser session and auto-open the assistant (welcome is also spoken).
+  useEffect(() => {
+    let greeted = false;
+    try {
+      greeted = window.sessionStorage.getItem("portfolio-assistant-greeted") === "1";
+    } catch {
+      greeted = false;
+    }
+    if (greeted) return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem("portfolio-assistant-greeted", "1");
+      } catch {
+        // Ignore storage failures (private mode).
+      }
+      if (openRef.current || messagesRef.current.length > 0) return;
+      autoOpenRef.current = true;
+      setOpen(true);
+      setMessages([
+        { id: "welcome", role: "assistant", content: t.assistant.welcome, welcome: true },
+      ]);
+      if (voiceRepliesRef.current) speak(t.assistant.welcome);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [speak, t]);
 
   // Keep the latest message in view.
   useEffect(() => {
@@ -167,21 +350,28 @@ export function PortfolioAssistant() {
   const newChat = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    cancelRecognition();
+    cancelSpeech();
+    setVoiceNotice(null);
     setMessages([]);
     setInput("");
     setBusy(false);
     setMode(null);
     inputRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [cancelRecognition, cancelSpeech]);
 
   async function send(rawQuestion: string) {
     const question = rawQuestion.trim();
     if (!question || busy) return;
 
+    cancelRecognition();
+    cancelSpeech();
+    setVoiceNotice(null);
+
     const userMessage: ChatMessage = { id: nextId(), role: "user", content: question };
     const assistantId = nextId();
     const history = [...messages, userMessage]
-      .filter((m) => m.content && !m.error)
+      .filter((m) => m.content && !m.error && !m.welcome)
       .map((m) => ({ role: m.role, content: m.content }))
       .slice(-12);
 
@@ -237,15 +427,20 @@ export function PortfolioAssistant() {
 
       if (!full.trim()) {
         updateAssistant((m) => ({ ...m, content: t.assistant.error, error: true }));
+        if (voiceRepliesRef.current) speak(t.assistant.error);
+      } else if (voiceRepliesRef.current) {
+        speak(full);
       }
     } catch (error) {
       if (controller.signal.aborted) return;
       const userMessage = (error as ChatFailure | null)?.userMessage;
+      const failureText = userMessage || t.assistant.error;
       updateAssistant((m) => ({
         ...m,
-        content: userMessage || t.assistant.error,
+        content: failureText,
         error: true,
       }));
+      if (voiceRepliesRef.current) speak(failureText);
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
@@ -258,6 +453,126 @@ export function PortfolioAssistant() {
     event.preventDefault();
     void send(input);
   }
+
+  function toggleVoiceReplies() {
+    const next = !voiceRepliesRef.current;
+    voiceRepliesRef.current = next;
+    setVoiceReplies(next);
+    if (!next) cancelSpeech();
+  }
+
+  function stopListening() {
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      try {
+        recognition.stop();
+      } catch {
+        // Ignore stop errors from browsers that already ended the session.
+      }
+    }
+    setListening(false);
+  }
+
+  function startListening() {
+    if (busy || listening) return;
+    const RecognitionCtor = getSpeechRecognitionCtor();
+    if (!RecognitionCtor) {
+      setVoiceNotice(t.assistant.voiceUnsupported);
+      return;
+    }
+
+    cancelSpeech();
+    setVoiceNotice(null);
+    const recognition = new RecognitionCtor();
+    recognition.lang = isAr ? "ar-EG" : "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    let finalText = "";
+
+    recognition.onstart = () => {
+      setListening(true);
+    };
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      let final = "";
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const transcript = result?.[0]?.transcript ?? "";
+        if (result.isFinal) final += transcript;
+        else interim += transcript;
+      }
+
+      if (final.trim()) {
+        finalText += final;
+        const question = finalText.trim();
+        recognitionRef.current = null;
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.onend = null;
+        try {
+          recognition.abort();
+        } catch {
+          // Ignore abort errors.
+        }
+        setListening(false);
+        setInput(question);
+        void send(question);
+      } else if (interim) {
+        setInput(interim);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      if (recognitionRef.current === recognition) recognitionRef.current = null;
+      setListening(false);
+      if (event.error === "aborted") return;
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        setVoiceNotice(t.assistant.voiceDenied);
+      } else {
+        setVoiceNotice(t.assistant.voiceError);
+      }
+    };
+
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition) recognitionRef.current = null;
+      setListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      setVoiceNotice(t.assistant.voiceError);
+    }
+  }
+
+  const suggestionChips = (
+    <div className="flex flex-wrap gap-2">
+      {t.assistant.suggestions.map((suggestion) => (
+        <button
+          key={suggestion}
+          type="button"
+          onClick={() => void send(suggestion)}
+          className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-2 text-start text-xs text-white/75 transition-colors hover:border-[#7da2ff]/50 hover:bg-[#145cff]/15 hover:text-white"
+        >
+          {suggestion}
+        </button>
+      ))}
+      <a
+        href={site.cvPath}
+        download="Kareem-Ibrahem-CV.pdf"
+        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-2 text-xs text-white/75 transition-colors hover:border-[#7da2ff]/50 hover:bg-[#145cff]/15 hover:text-white"
+      >
+        <Download className="size-3.5" aria-hidden="true" />
+        {isAr ? "تحميل السيرة" : "Download CV"}
+      </a>
+    </div>
+  );
 
   const panelMotion = reduceMotion
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
@@ -342,6 +657,26 @@ export function PortfolioAssistant() {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={toggleVoiceReplies}
+                  aria-label={voiceReplies ? t.assistant.voiceReplyOn : t.assistant.voiceReplyOff}
+                  aria-pressed={voiceReplies}
+                  title={voiceReplies ? t.assistant.voiceReplyOn : t.assistant.voiceReplyOff}
+                  className={clsx(
+                    "inline-flex size-9 items-center justify-center rounded-full transition-colors hover:bg-white/[0.07] hover:text-white",
+                    voiceReplies ? "text-[#9db9ff]" : "text-white/35"
+                  )}
+                >
+                  {voiceReplies ? (
+                    <Volume2
+                      className={clsx("size-4", speaking && "animate-pulse motion-reduce:animate-none")}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <VolumeX className="size-4" aria-hidden="true" />
+                  )}
+                </button>
                 {messages.length > 0 && (
                   <button
                     type="button"
@@ -391,30 +726,12 @@ export function PortfolioAssistant() {
                     <p className="mb-2.5 text-[11px] font-medium text-white/35">
                       {isAr ? "جرّب أن تسأل:" : "Try asking:"}
                     </p>
-                    <div className="flex flex-wrap gap-2">
-                      {t.assistant.suggestions.map((suggestion) => (
-                        <button
-                          key={suggestion}
-                          type="button"
-                          onClick={() => void send(suggestion)}
-                          className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-2 text-start text-xs text-white/75 transition-colors hover:border-[#7da2ff]/50 hover:bg-[#145cff]/15 hover:text-white"
-                        >
-                          {suggestion}
-                        </button>
-                      ))}
-                      <a
-                        href={site.cvPath}
-                        download="Kareem-Ibrahem-CV.pdf"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-2 text-xs text-white/75 transition-colors hover:border-[#7da2ff]/50 hover:bg-[#145cff]/15 hover:text-white"
-                      >
-                        <Download className="size-3.5" aria-hidden="true" />
-                        {isAr ? "تحميل السيرة" : "Download CV"}
-                      </a>
-                    </div>
+                    {suggestionChips}
                   </div>
                 </div>
               ) : (
-                messages.map((message) =>
+                <>
+                  {messages.map((message) =>
                   message.role === "user" ? (
                     <div key={message.id} className="flex justify-end">
                       <p
@@ -438,7 +755,25 @@ export function PortfolioAssistant() {
                             : "border-white/10 bg-white/[0.05] text-white/85"
                         )}
                       >
-                        {message.content ? (
+                        {message.welcome ? (
+                          <>
+                            <FormattedText text={t.assistant.welcome} onNavigate={close} />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!voiceRepliesRef.current) {
+                                  voiceRepliesRef.current = true;
+                                  setVoiceReplies(true);
+                                }
+                                speak(t.assistant.welcome);
+                              }}
+                              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#9db9ff] transition-colors hover:border-[#7da2ff]/50 hover:bg-[#145cff]/15 hover:text-white"
+                            >
+                              <Volume2 className="size-3.5" aria-hidden="true" />
+                              {t.assistant.voiceSpeakWelcome}
+                            </button>
+                          </>
+                        ) : message.content ? (
                           <FormattedText text={message.content} onNavigate={close} />
                         ) : (
                           <TypingDots dir="ltr" />
@@ -446,12 +781,37 @@ export function PortfolioAssistant() {
                       </div>
                     </div>
                   )
-                )
+                )}
+                  {messages.length === 1 && messages[0].welcome && (
+                    <div className="pt-1">
+                      <p className="mb-2.5 text-[11px] font-medium text-white/35">
+                        {isAr ? "جرّب أن تسأل:" : "Try asking:"}
+                      </p>
+                      {suggestionChips}
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
             {/* Composer */}
             <div className="relative border-t border-white/10 bg-[#070c18]/85 px-3.5 pb-3.5 pt-3 backdrop-blur-xl">
+              {listening ? (
+                <p
+                  role="status"
+                  className="mb-2 flex items-center gap-2 px-1 text-[11px] font-medium text-[#9db9ff]"
+                >
+                  <span className="relative flex size-1.5" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-70 motion-reduce:animate-none" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-red-400" />
+                  </span>
+                  {t.assistant.voiceListening}
+                </p>
+              ) : voiceNotice ? (
+                <p role="status" className="mb-2 px-1 text-[11px] leading-relaxed text-amber-200/85">
+                  {voiceNotice}
+                </p>
+              ) : null}
               <form
                 onSubmit={handleSubmit}
                 className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/[0.05] p-1.5 ps-4 transition-colors focus-within:border-[#7da2ff]/60 focus-within:bg-white/[0.07] focus-within:ring-2 focus-within:ring-[#7da2ff]/20"
@@ -469,6 +829,28 @@ export function PortfolioAssistant() {
                   enterKeyHint="send"
                   className="min-w-0 flex-1 bg-transparent py-2 text-sm text-white placeholder:text-white/35 focus:outline-none focus-visible:outline-none!"
                 />
+                <button
+                  type="button"
+                  onClick={listening ? stopListening : startListening}
+                  disabled={busy}
+                  aria-label={listening ? t.assistant.voiceStop : t.assistant.voiceStart}
+                  aria-pressed={listening}
+                  title={listening ? t.assistant.voiceStop : t.assistant.voiceStart}
+                  className={clsx(
+                    "relative inline-flex size-9 shrink-0 items-center justify-center rounded-xl border transition-all disabled:cursor-not-allowed disabled:opacity-40",
+                    listening
+                      ? "border-red-400/45 bg-red-500/15 text-red-200"
+                      : "border-white/10 bg-white/[0.04] text-white/60 hover:border-white/25 hover:bg-white/[0.09] hover:text-white"
+                  )}
+                >
+                  {listening && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 animate-ping rounded-xl bg-red-400/15 motion-reduce:animate-none"
+                    />
+                  )}
+                  <Mic className="relative size-4" aria-hidden="true" />
+                </button>
                 <button
                   type="submit"
                   disabled={!input.trim() || busy}

@@ -8,7 +8,7 @@ Personal portfolio of **Kareem Ibrahem**, a full-stack developer building modern
 
 - **Fully bilingual** — Arabic-first RTL and English LTR, with a persisted language toggle across every page
 - **Animated experience** — Lenis smooth scrolling, GSAP scroll-triggered reveals, marquee, magnetic buttons, and staggered section animations (all `prefers-reduced-motion` safe)
-- **AI portfolio assistant** — a floating, bilingual chat guide (`POST /api/assistant`) that answers visitor questions about Kareem's work, skills, and contact options using any OpenAI-compatible provider, with a built-in local fallback when no API key is set
+- **AI portfolio assistant** — a floating, bilingual chat guide (`POST /api/assistant`) that answers visitor questions about Kareem's work, skills, and contact options using any OpenAI-compatible provider, with a built-in local fallback when no API key is set. It greets visitors when the site opens and supports two-way **voice conversation** (speech-to-text + spoken replies) where the browser supports the Web Speech API
 - **Project case studies** — detailed `/projects/[slug]` pages in both languages
 - **Project intake** — a guided 6-step questionnaire (5 questions + review) at `/start` for freelance/project inquiries
 - **Contact forms** — client-side submission via Web3Forms with `mailto:` fallback
@@ -59,6 +59,7 @@ Without an AI key, the assistant still works in **local mode**: it answers from 
 - **Grounding:** the system prompt is generated at request time from `src/lib/site.ts`, `src/data/projects.ts`, `src/data/projects.ar.ts`, and `src/data/skills.ts`, so edits to the portfolio content flow into the assistant automatically.
 - **Limits:** last 12 messages / 12k characters of history, 1,500 characters per message, and a best-effort 20 requests/minute per IP.
 - **Widget:** `src/components/ai/PortfolioAssistant.tsx` is mounted in `src/app/layout.tsx`, respects the active locale (RTL/LTR) and `prefers-reduced-motion`, renders internal links and emails in replies as clickable links, and shows a "Local mode" badge when no provider key is configured.
+- **Greeting & voice:** on the first visit of a browser session the assistant opens with a bilingual welcome (spoken automatically when the browser allows it, with a "Play welcome message" button as a fallback) and shows suggested questions. Visitors can talk to it via the microphone button (`SpeechRecognition` / `webkitSpeechRecognition`, `ar-EG` / `en-US`, Chrome/Edge/Safari) and replies are read aloud with `speechSynthesis`; the speaker toggle in the header mutes/unmutes spoken replies. Browsers without voice-input support keep the text chat working and show a short notice when the mic is pressed.
 
 ## Scripts
 
