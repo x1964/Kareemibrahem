@@ -810,7 +810,7 @@ export function PortfolioAssistant() {
                   {messages.length === 1 && messages[0].welcome && (
                     <div className="pt-1">
                       <p className="mb-2.5 text-[11px] font-medium text-white/35">
-                        {isAr ? "جرّب أن تسأل:" : "Try asking:"}
+                        {isAr ? "يمكنك أن تسأل:" : "Try asking:"}
                       </p>
                       {suggestionChips}
                     </div>

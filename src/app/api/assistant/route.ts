@@ -172,7 +172,7 @@ async function streamFromProvider(
     body: JSON.stringify({
       model: provider.model,
       messages: [{ role: "system", content: buildSystemPrompt(locale) }, ...messages],
-      temperature: 0.4,
+      temperature: 0.3,
       max_tokens: 600,
       stream: true,
     }),
@@ -267,7 +267,7 @@ export async function POST(request: Request) {
   const key = clientKey(request);
   if (isRateLimited(key)) {
     return new Response(
-      "عدد الرسائل كبير شويًا — استنى دقيقة وحاول تاني. / Too many messages — please wait a minute and try again.",
+      "تم إرسال عدد كبير من الرسائل خلال وقت قصير — يُرجى الانتظار دقيقة ثم المحاولة مرة أخرى. / Too many messages — please wait a minute and try again.",
       { status: 429, headers: textHeaders("rate-limited") }
     );
   }
