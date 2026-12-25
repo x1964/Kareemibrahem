@@ -19,6 +19,10 @@ export function SelectedWork() {
         aria-hidden
         className="bg-grid pointer-events-none absolute inset-x-0 top-0 h-[460px] opacity-50 [mask-image:radial-gradient(ellipse_60%_60%_at_50%_0%,black,transparent)]"
       />
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="animate-aurora absolute -end-24 top-1/4 size-[420px] rounded-full bg-accent/[0.06] blur-[120px]" />
+        <div className="animate-aurora-rev absolute -start-24 bottom-10 size-[380px] rounded-full bg-cyan-400/[0.06] blur-[120px]" />
+      </div>
       <Container className="relative">
         <SectionHeading
           index="02"

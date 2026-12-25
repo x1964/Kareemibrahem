@@ -323,21 +323,46 @@ export function PortfolioAssistant() {
       greeted = false;
     }
     if (greeted) return;
-    const timer = window.setTimeout(() => {
-      try {
-        window.sessionStorage.setItem("portfolio-assistant-greeted", "1");
-      } catch {
-        // Ignore storage failures (private mode).
-      }
-      if (openRef.current || messagesRef.current.length > 0) return;
-      autoOpenRef.current = true;
-      setOpen(true);
-      setMessages([
-        { id: "welcome", role: "assistant", content: t.assistant.welcome, welcome: true },
-      ]);
-      if (voiceRepliesRef.current) speak(t.assistant.welcome);
-    }, 1200);
-    return () => window.clearTimeout(timer);
+
+    let timer: number | null = null;
+    let fallback: number | null = null;
+    let introListener: (() => void) | null = null;
+
+    const schedule = () => {
+      if (timer !== null) return;
+      timer = window.setTimeout(() => {
+        try {
+          window.sessionStorage.setItem("portfolio-assistant-greeted", "1");
+        } catch {
+          // Ignore storage failures (private mode).
+        }
+        if (openRef.current || messagesRef.current.length > 0) return;
+        autoOpenRef.current = true;
+        setOpen(true);
+        setMessages([
+          { id: "welcome", role: "assistant", content: t.assistant.welcome, welcome: true },
+        ]);
+        if (voiceRepliesRef.current) speak(t.assistant.welcome);
+      }, 1000);
+    };
+
+    if (document.documentElement.classList.contains("intro-pending")) {
+      // Let the cinematic intro lift before greeting the visitor.
+      introListener = () => {
+        if (fallback !== null) window.clearTimeout(fallback);
+        schedule();
+      };
+      window.addEventListener("kareem:intro-done", introListener);
+      fallback = window.setTimeout(schedule, 3800);
+    } else {
+      schedule();
+    }
+
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      if (fallback !== null) window.clearTimeout(fallback);
+      if (introListener) window.removeEventListener("kareem:intro-done", introListener);
+    };
   }, [speak, t]);
 
   // Keep the latest message in view.

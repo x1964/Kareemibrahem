@@ -1,7 +1,10 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
+import { useGSAP } from "@gsap/react";
 import { ArrowUp, ArrowUpRight, Download, MapPin } from "lucide-react";
+import { gsap } from "@/lib/gsap";
 import { site, navLinks } from "@/lib/site";
 import { scrollToHash } from "@/lib/scroll";
 import { projects } from "@/data/projects";
@@ -19,6 +22,30 @@ const footerLinkCls =
 export function Footer() {
   const { locale, t } = useLocale();
   const isAr = locale === "ar";
+  const footerRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mark = footerRef.current?.querySelector<HTMLElement>("[data-footer-mark]");
+      if (!mark) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.set(mark, { opacity: 1 });
+        return;
+      }
+      gsap.fromTo(
+        mark,
+        { yPercent: 55, opacity: 0 },
+        {
+          yPercent: 0,
+          opacity: 1,
+          duration: 1.3,
+          ease: "power4.out",
+          scrollTrigger: { trigger: mark.parentElement, start: "top 96%", once: true },
+        }
+      );
+    },
+    { scope: footerRef }
+  );
 
   const labelCls = isAr
     ? "text-xs font-medium text-white/40"
@@ -33,12 +60,16 @@ export function Footer() {
   ];
 
   return (
-    <footer className="relative isolate overflow-hidden border-t border-white/10 bg-[#070c18] text-white">
+    <footer
+      ref={footerRef}
+      className="relative isolate overflow-hidden border-t border-white/10 bg-[#070c18] text-white"
+    >
       {/* Ambient backdrop */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(ellipse_65%_100%_at_50%_0%,rgba(20,92,255,0.2),transparent_70%)]" />
         <div className="bg-grid-dark absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_85%_65%_at_50%_0%,black,transparent)]" />
-        <div className="absolute -bottom-52 start-1/2 size-[560px] -translate-x-1/2 rounded-full bg-[#145cff]/10 blur-[140px] rtl:translate-x-1/2" />
+        <div className="animate-aurora absolute -bottom-52 start-1/2 size-[560px] -translate-x-1/2 rounded-full bg-[#145cff]/10 blur-[140px] rtl:translate-x-1/2" />
+        <div className="animate-aurora-rev absolute -end-24 top-24 size-[320px] rounded-full bg-[#22d3ee]/[0.07] blur-[110px]" />
       </div>
 
       <Container className="relative pb-8 pt-16 sm:pb-10 sm:pt-20">
@@ -172,6 +203,8 @@ export function Footer() {
         {/* Giant signature wordmark */}
         <div className="pointer-events-none mt-12 select-none overflow-hidden sm:mt-16" aria-hidden="true">
           <div
+            data-footer-mark
+            style={{ opacity: 0 }}
             className={
               isAr
                 ? "footer-wordmark whitespace-nowrap text-center font-display text-[clamp(2.25rem,15vw,12rem)] font-medium leading-[0.95] tracking-[-0.02em]"

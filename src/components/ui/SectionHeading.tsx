@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { clsx } from "clsx";
 import { Reveal } from "./Reveal";
+import { WordReveal } from "./WordReveal";
 
 type SectionHeadingProps = {
   index: string;
@@ -57,7 +58,7 @@ export function SectionHeading({
               dark ? "text-white" : "text-fg"
             )}
           >
-            {title}
+            {typeof title === "string" ? <WordReveal text={title} /> : title}
           </h2>
         </div>
         {description ? (

@@ -21,17 +21,19 @@ export function Reveal({ children, className, delay = 0, y = 28, once = true }: 
       const el = ref.current;
       if (!el) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        gsap.set(el, { opacity: 1, y: 0 });
+        gsap.set(el, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" });
         return;
       }
 
       gsap.fromTo(
         el,
-        { opacity: 0, y },
+        { opacity: 0, y, scale: 0.985, filter: "blur(8px)" },
         {
           opacity: 1,
           y: 0,
-          duration: 0.9,
+          scale: 1,
+          filter: "blur(0px)",
+          duration: 1,
           delay,
           ease: "power3.out",
           scrollTrigger: {
@@ -46,7 +48,7 @@ export function Reveal({ children, className, delay = 0, y = 28, once = true }: 
   );
 
   return (
-    <div ref={ref} className={className} style={{ opacity: 0 }}>
+    <div ref={ref} className={className} style={{ opacity: 0, willChange: "transform, opacity" }}>
       {children}
     </div>
   );
@@ -71,18 +73,20 @@ export function RevealGroup({
       const el = ref.current;
       if (!el) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        gsap.set(el.querySelectorAll("[data-reveal-item]"), { opacity: 1, y: 0 });
+        gsap.set(el.querySelectorAll("[data-reveal-item]"), { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" });
         return;
       }
 
       const items = el.querySelectorAll<HTMLElement>("[data-reveal-item]");
       gsap.fromTo(
         items,
-        { opacity: 0, y: 24 },
+        { opacity: 0, y: 26, scale: 0.985, filter: "blur(6px)" },
         {
           opacity: 1,
           y: 0,
-          duration: 0.8,
+          scale: 1,
+          filter: "blur(0px)",
+          duration: 0.9,
           stagger,
           ease: "power3.out",
           scrollTrigger: { trigger: el, start: "top 85%", once: true },

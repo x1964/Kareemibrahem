@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Copy, Sparkles } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -25,6 +25,13 @@ export function Contact() {
     ? "text-sm font-medium"
     : "font-mono text-[10px] uppercase tracking-[0.25em]";
 
+  function handleCardMove(event: MouseEvent<HTMLDivElement>) {
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  }
+
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(site.email);
@@ -38,13 +45,25 @@ export function Contact() {
   return (
     <section id="contact" className="relative scroll-mt-20 bg-white py-20 sm:py-28" aria-labelledby="contact-heading">
       <Container>
-        <div className="relative isolate overflow-hidden rounded-[2.5rem] bg-[#070c18] px-5 py-16 text-white sm:px-10 sm:py-20 lg:px-14">
+        <div
+          onMouseMove={handleCardMove}
+          className="group/contact relative isolate overflow-hidden rounded-[2.5rem] bg-[#070c18] px-5 py-16 text-white sm:px-10 sm:py-20 lg:px-14"
+        >
           {/* Ambient backdrop */}
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_15%_0%,rgba(20,92,255,0.4),transparent_60%)]" />
-            <div className="absolute -end-32 bottom-0 size-[460px] rounded-full bg-[#22d3ee]/10 blur-[130px]" />
+            <div className="animate-aurora-rev absolute -end-32 bottom-0 size-[460px] rounded-full bg-[#22d3ee]/10 blur-[130px]" />
+            <div className="animate-aurora absolute -start-20 top-1/3 size-[360px] rounded-full bg-[#145cff]/15 blur-[120px]" />
             <div className="bg-grid-dark absolute inset-0 [mask-image:radial-gradient(ellipse_75%_75%_at_40%_15%,black,transparent)]" />
           </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-500 group-hover/contact:opacity-100"
+            style={{
+              background:
+                "radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%), rgba(125,162,255,0.12), transparent 65%)",
+            }}
+          />
 
           <div className="relative">
             <SectionHeading

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowRight, ArrowUpRight, MapPin, Sparkles } from "lucide-react";
 import { useGSAP } from "@gsap/react";
@@ -13,6 +13,78 @@ import { useLocale } from "@/lib/i18n";
 const ringText = Array.from("OPEN TO WORK · LET'S TALK · ").map((ch) =>
   ch === " " ? "\u00A0" : ch
 );
+
+/** Pointer-driven 3D tilt on the portrait, desktop fine pointers only. */
+function createTiltController(root: HTMLElement): (() => void) | undefined {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const scene = root.querySelector<HTMLElement>("[data-hero-scene]");
+  const tiltTarget = root.querySelector<HTMLElement>("[data-hero-tilt]");
+  const glow = root.querySelector<HTMLElement>("[data-hero-glow]");
+  if (!scene || !tiltTarget) return;
+
+  // Smoothed values driven by GSAP's ticker — avoids spawning a tween per pointermove.
+  const target = { rx: 0, ry: 0, gx: 0, gy: 0 };
+  const current = { rx: 0, ry: 0, gx: 0, gy: 0 };
+  let active = false;
+
+  const onPointerMove = (event: PointerEvent) => {
+    const rect = scene.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (event.clientX - rect.left) / rect.width - 0.5;
+    const py = (event.clientY - rect.top) / rect.height - 0.5;
+    target.rx = -py * 8;
+    target.ry = px * 10;
+    target.gx = px * 28;
+    target.gy = py * 28;
+    active = true;
+  };
+  const onPointerLeave = () => {
+    target.rx = 0;
+    target.ry = 0;
+    target.gx = 0;
+    target.gy = 0;
+    active = true;
+  };
+
+  const tick = (_time: number, deltaMs: number) => {
+    if (!active) return;
+    const factor = 1 - Math.exp(-Math.min(deltaMs, 64) / 130);
+    current.rx += (target.rx - current.rx) * factor;
+    current.ry += (target.ry - current.ry) * factor;
+    current.gx += (target.gx - current.gx) * factor;
+    current.gy += (target.gy - current.gy) * factor;
+
+    tiltTarget.style.transform = `perspective(1400px) rotateX(${current.rx.toFixed(3)}deg) rotateY(${current.ry.toFixed(3)}deg)`;
+    if (glow) {
+      glow.style.transform = `translate3d(${current.gx.toFixed(2)}px, ${current.gy.toFixed(2)}px, 0)`;
+    }
+
+    const settled =
+      Math.abs(target.rx - current.rx) < 0.01 &&
+      Math.abs(target.ry - current.ry) < 0.01 &&
+      Math.abs(target.gx - current.gx) < 0.05 &&
+      Math.abs(target.gy - current.gy) < 0.05;
+    if (settled) {
+      current.rx = target.rx;
+      current.ry = target.ry;
+      current.gx = target.gx;
+      current.gy = target.gy;
+      active = false;
+    }
+  };
+
+  scene.addEventListener("pointermove", onPointerMove);
+  scene.addEventListener("pointerleave", onPointerLeave);
+  gsap.ticker.add(tick);
+  return () => {
+    scene.removeEventListener("pointermove", onPointerMove);
+    scene.removeEventListener("pointerleave", onPointerLeave);
+    gsap.ticker.remove(tick);
+    tiltTarget.style.transform = "";
+    if (glow) glow.style.transform = "";
+  };
+}
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
@@ -34,43 +106,75 @@ export function Hero() {
 
   useGSAP(
     () => {
+      const root = ref.current;
+      if (!root) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
+      const buildEntrance = () => {
+        const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
 
-      tl.fromTo(
-        "[data-hero-fade]",
-        { opacity: 0, y: 22 },
-        { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 },
-        0.12
-      )
-        .fromTo(
-          "[data-hero-line] > span",
-          { yPercent: 115 },
-          { yPercent: 0, duration: 1.15, stagger: 0.12 },
-          0.28
+        tl.fromTo(
+          "[data-hero-fade]",
+          { opacity: 0, y: 22 },
+          { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 },
+          0.12
         )
-        .fromTo(
-          "[data-hero-frame]",
-          { opacity: 0, scale: 0.94, rotate: isAr ? -3 : 3 },
-          { opacity: 1, scale: 1, rotate: 0, duration: 1.3, ease: "power3.out" },
-          0.3
-        )
-        .fromTo(
-          "[data-hero-portrait]",
-          { scale: 1.12 },
-          { scale: 1, duration: 1.6, ease: "power3.out" },
-          0.3
-        )
-        .fromTo(
-          "[data-hero-float]",
-          { opacity: 0, y: 18, scale: 0.94 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.7, stagger: 0.12, ease: "back.out(1.6)" },
-          0.9
-        );
+          .fromTo(
+            "[data-hero-line] > span",
+            { yPercent: 115 },
+            { yPercent: 0, duration: 1.15, stagger: 0.12 },
+            0.28
+          )
+          .fromTo(
+            "[data-hero-frame]",
+            { opacity: 0, scale: 0.94, rotate: isAr ? -3 : 3 },
+            { opacity: 1, scale: 1, rotate: 0, duration: 1.3, ease: "power3.out" },
+            0.3
+          )
+          .fromTo(
+            "[data-hero-portrait]",
+            { scale: 1.12 },
+            { scale: 1, duration: 1.6, ease: "power3.out" },
+            0.3
+          )
+          .fromTo(
+            "[data-hero-float]",
+            { opacity: 0, y: 18, scale: 0.94 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.7, stagger: 0.12, ease: "back.out(1.6)" },
+            0.9
+          );
+      };
+
+      // Wait for the first-visit intro curtain to start lifting, so the hero
+      // entrance is actually seen (with a safety timeout if the event is missed).
+      let cleanupIntro: (() => void) | undefined;
+      if (document.documentElement.classList.contains("intro-pending")) {
+        let started = false;
+        const start = () => {
+          if (started) return;
+          started = true;
+          buildEntrance();
+        };
+        const fallback = window.setTimeout(start, 3800);
+        window.addEventListener("kareem:intro-done", start);
+        cleanupIntro = () => {
+          window.clearTimeout(fallback);
+          window.removeEventListener("kareem:intro-done", start);
+        };
+      } else {
+        buildEntrance();
+      }
+
+      return () => cleanupIntro?.();
     },
     { scope: ref }
   );
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    return createTiltController(root);
+  }, []);
 
   return (
     <section
@@ -82,8 +186,9 @@ export function Hero() {
       {/* Ambient backdrop */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_60%_at_50%_-10%,rgba(20,92,255,0.42),transparent_65%)]" />
-        <div className="absolute -start-40 top-1/3 size-[520px] rounded-full bg-[#22d3ee]/10 blur-[140px]" />
-        <div className="absolute -end-40 bottom-0 size-[620px] rounded-full bg-[#145cff]/25 blur-[160px]" />
+        <div className="animate-aurora absolute -start-40 top-1/3 size-[520px] rounded-full bg-[#22d3ee]/10 blur-[140px]" />
+        <div className="animate-aurora-rev absolute -end-40 bottom-0 size-[620px] rounded-full bg-[#145cff]/25 blur-[160px]" />
+        <div className="animate-aurora absolute start-1/3 top-0 size-[340px] rounded-full bg-[#3b82f6]/10 blur-[120px] [animation-delay:-6s]" />
         <div className="bg-grid-dark absolute inset-0 [mask-image:radial-gradient(ellipse_75%_70%_at_50%_35%,black,transparent)]" />
       </div>
 
@@ -167,7 +272,9 @@ export function Hero() {
                     <span className="block will-change-transform">
                       {last ? (
                         <span className="bg-gradient-to-r from-[#5b8cff] via-[#7dd3fc] to-[#5b8cff] bg-clip-text text-transparent rtl:bg-gradient-to-l">
-                          {line}
+                          <span className="text-shimmer bg-gradient-to-r from-[#5b8cff] via-[#7dd3fc] to-[#5b8cff] bg-clip-text text-transparent rtl:bg-gradient-to-l">
+                            {line}
+                          </span>
                         </span>
                       ) : (
                         line
@@ -241,20 +348,31 @@ export function Hero() {
           {/* Portrait — inline beside the copy from small tablets up */}
           <div
             data-hero-fade
-            className="relative mx-auto hidden w-[172px] sm:block md:w-[240px] lg:w-full lg:max-w-[430px]"
+            data-hero-scene
+            className="relative mx-auto hidden w-[172px] [perspective:1400px] sm:block md:w-[240px] lg:w-full lg:max-w-[430px]"
           >
+            <div data-hero-tilt className="relative will-change-transform">
             {/* Glow */}
             <div
+              data-hero-glow
               aria-hidden
               className="absolute -inset-5 -z-10 bg-[radial-gradient(circle_at_30%_20%,rgba(125,211,252,0.4),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(20,92,255,0.55),transparent_60%)] blur-2xl lg:-inset-8"
             />
+
+            {/* Rotating conic halo */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -inset-8 -z-10 opacity-60 blur-3xl"
+            >
+              <div className="spin-slow size-full rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,rgba(20,92,255,0.65)_70deg,transparent_140deg,rgba(34,211,238,0.55)_220deg,transparent_300deg)]" />
+            </div>
 
             {/* Gradient frame */}
             <div
               data-hero-frame
               className="relative rounded-[1.75rem] bg-gradient-to-br from-white/35 via-white/5 to-[#3b82f6]/70 p-px shadow-[0_45px_110px_-35px_rgba(0,0,0,0.9)] lg:rounded-[2.25rem]"
             >
-              <div className="animate-float relative aspect-[4/5] overflow-hidden rounded-[calc(1.75rem-1px)] bg-[#0b1426] lg:rounded-[calc(2.25rem-1px)]">
+              <div className="animate-float portrait-sheen relative aspect-[4/5] overflow-hidden rounded-[calc(1.75rem-1px)] bg-[#0b1426] lg:rounded-[calc(2.25rem-1px)]">
                 <div data-hero-portrait className="absolute inset-0">
                   <Image
                     src="/images/portrait.webp"
@@ -333,6 +451,7 @@ export function Hero() {
                 </span>
               </div>
             </div>
+            </div>
           </div>
         </div>
 
@@ -342,8 +461,11 @@ export function Hero() {
           className={`flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-6 text-white/45 ${labelStyle}`}
         >
           <span>{t.hero.stack}</span>
-          <span className="hidden items-center gap-2 sm:inline-flex">
+          <span className="hidden items-center gap-2.5 sm:inline-flex">
             {t.hero.scroll}
+            <span aria-hidden className="relative h-4 w-px overflow-hidden bg-white/15">
+              <span className="scroll-cue absolute inset-x-0 top-0 h-2 bg-[#7da2ff]" />
+            </span>
             <ArrowDown className="size-3.5 animate-bounce motion-reduce:animate-none" aria-hidden />
           </span>
           <span>

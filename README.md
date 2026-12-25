@@ -7,7 +7,7 @@ Personal portfolio of **Kareem Ibrahem**, a full-stack developer building modern
 ## Features
 
 - **Fully bilingual** — Arabic-first RTL and English LTR, with a persisted language toggle across every page
-- **Animated experience** — Lenis smooth scrolling, GSAP scroll-triggered reveals, marquee, magnetic buttons, and staggered section animations (all `prefers-reduced-motion` safe)
+- **Cinematic motion** — first-visit intro curtain, Lenis smooth scrolling, GSAP scroll-triggered reveals, word-by-word heading masks, 3D card/portrait tilt, aurora backdrops, film grain, cursor glow, marquee, magnetic buttons, and staggered section animations (all `prefers-reduced-motion` safe)
 - **AI portfolio assistant** — a floating, bilingual chat guide (`POST /api/assistant`) that answers visitor questions about Kareem's work, skills, and contact options using any OpenAI-compatible provider, with a built-in local fallback when no API key is set. It greets visitors when the site opens and supports two-way **voice conversation** (speech-to-text + spoken replies) where the browser supports the Web Speech API
 - **Project case studies** — detailed `/projects/[slug]` pages in both languages
 - **Project intake** — a guided 6-step questionnaire (5 questions + review) at `/start` for freelance/project inquiries

@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import {
   AppWindow,
   Database,
@@ -29,6 +30,13 @@ export function Expertise() {
     ? "text-sm font-medium"
     : "font-mono text-[10px] uppercase tracking-[0.2em]";
 
+  function handleCardMove(event: MouseEvent<HTMLDivElement>) {
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  }
+
   return (
     <section
       id="expertise"
@@ -48,21 +56,32 @@ export function Expertise() {
             const Icon = categoryIcons[i];
             return (
               <Reveal key={cat.title} delay={i * 0.07} className={i === 4 ? "sm:col-span-2 lg:col-span-1" : undefined}>
-                <div className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-[0_20px_50px_-28px_rgba(20,92,255,0.35)]">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex size-11 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-white">
+                <div
+                  onMouseMove={handleCardMove}
+                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-[0_20px_50px_-28px_rgba(20,92,255,0.35)]"
+                >
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                    style={{
+                      background:
+                        "radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(20,92,255,0.08), transparent 70%)",
+                    }}
+                  />
+                  <div className="relative flex items-center justify-between">
+                    <span className="inline-flex size-11 items-center justify-center rounded-xl bg-accent/10 text-accent transition-all duration-500 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-accent group-hover:text-white">
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
                     <span className="font-mono text-[10px] text-fg-3">{cat.index}</span>
                   </div>
-                  <h3 className="mt-5 font-display text-xl font-medium tracking-tight text-fg">
+                  <h3 className="relative mt-5 font-display text-xl font-medium tracking-tight text-fg">
                     {names[i]}
                   </h3>
-                  <ul className="mt-4 flex flex-wrap gap-2">
+                  <ul className="relative mt-4 flex flex-wrap gap-2">
                     {cat.items.map((item) => (
                       <li
                         key={item}
-                        className="rounded-full border border-line bg-ink-2 px-3 py-1.5 font-mono text-[11px] text-fg-2 transition-colors group-hover:border-accent/30"
+                        className="rounded-full border border-line bg-ink-2 px-3 py-1.5 font-mono text-[11px] text-fg-2 transition-all duration-300 group-hover:border-accent/30 group-hover:-translate-y-0.5"
                       >
                         {item}
                       </li>

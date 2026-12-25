@@ -15,7 +15,15 @@ export function About() {
     { icon: Languages, label: t.about.facts.languages, value: t.about.values[3] },
   ];
   return (
-    <section id="about" className="relative scroll-mt-20 py-24 sm:py-32" aria-labelledby="about-heading">
+    <section
+      id="about"
+      className="relative isolate scroll-mt-20 overflow-hidden py-24 sm:py-32"
+      aria-labelledby="about-heading"
+    >
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="animate-aurora absolute -start-24 top-24 size-[380px] rounded-full bg-accent/[0.05] blur-[110px]" />
+        <div className="animate-aurora-rev absolute -end-20 bottom-10 size-[340px] rounded-full bg-cyan-400/[0.07] blur-[110px]" />
+      </div>
       <Container>
         <SectionHeading index="01" eyebrow={t.about.eyebrow} title={t.about.title} />
 
@@ -42,8 +50,14 @@ export function About() {
             <Reveal delay={0.15} className="overflow-hidden rounded-2xl border border-line bg-surface">
               <dl className="divide-y divide-line">
                 {facts.map((fact) => (
-                  <div key={fact.label} className="flex items-center gap-4 px-5 py-4">
-                    <fact.icon className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                  <div
+                    key={fact.label}
+                    className="group flex items-center gap-4 px-5 py-4 transition-colors duration-300 hover:bg-ink-2/70"
+                  >
+                    <fact.icon
+                      className="size-4 shrink-0 text-accent transition-transform duration-300 group-hover:scale-110"
+                      aria-hidden="true"
+                    />
                     <dt className="w-24 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-fg-3">
                       {fact.label}
                     </dt>

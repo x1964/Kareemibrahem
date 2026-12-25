@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { clsx } from "clsx";
 import { Lock } from "lucide-react";
 
@@ -120,11 +121,14 @@ export function ProjectVisual({
               {chartBars.map((h, i) => (
                 <span
                   key={i}
-                  className="flex-1 rounded-t-[3px]"
-                  style={{
-                    height: `${h}%`,
-                    background: i >= 5 ? accent : "rgba(12,18,34,0.12)",
-                  }}
+                  className="bar-rise flex-1 rounded-t-[3px]"
+                  style={
+                    {
+                      height: `${h}%`,
+                      background: i >= 5 ? accent : "rgba(12,18,34,0.12)",
+                      "--bar-i": i,
+                    } as CSSProperties
+                  }
                 />
               ))}
             </div>

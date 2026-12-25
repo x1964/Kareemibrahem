@@ -5,6 +5,8 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SmoothScroll } from "@/components/animations/SmoothScroll";
+import { IntroCurtain } from "@/components/animations/IntroCurtain";
+import { CursorGlow } from "@/components/animations/CursorGlow";
 import { PortfolioAssistant } from "@/components/ai/PortfolioAssistant";
 import { site } from "@/lib/site";
 import { LocaleProvider } from "@/lib/i18n";
@@ -79,8 +81,10 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-/** Applies a stored English locale before first paint to avoid an RTL/language flash. */
-const localeInitScript = `(function(){try{var l=localStorage.getItem("portfolio-locale");if(l==="en"){var d=document.documentElement;d.lang="en";d.dir="ltr";d.classList.add("locale-pending");setTimeout(function(){d.classList.remove("locale-pending")},3000)}}catch(e){}})();`;
+/** Applies a stored English locale before first paint to avoid an RTL/language flash,
+ *  and flags the cinematic intro on a first visit to the home page (skipped for
+ *  reduced-motion users and repeat visits in the same tab). */
+const localeInitScript = `(function(){try{var d=document.documentElement;var l=localStorage.getItem("portfolio-locale");if(l==="en"){d.lang="en";d.dir="ltr";d.classList.add("locale-pending");setTimeout(function(){d.classList.remove("locale-pending")},3000)}if(location.pathname==="/"&&!sessionStorage.getItem("ki-intro-seen")&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("intro-pending")}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -98,6 +102,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="flex min-h-full flex-col bg-ink font-sans text-fg"
       >
         <LocaleProvider>
+        <IntroCurtain />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-accent focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-ink"
@@ -111,6 +116,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
           <Footer />
         </SmoothScroll>
+        <CursorGlow />
+        <div aria-hidden="true" className="noise-overlay" />
         <PortfolioAssistant />
         </LocaleProvider>
       </body>

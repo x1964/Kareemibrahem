@@ -1,10 +1,12 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties, type MouseEvent } from "react";
 import Link from "next/link";
+import { useGSAP } from "@gsap/react";
 import { ArrowUpRight } from "lucide-react";
 import type { Project } from "@/data/projects";
 import { projectsAr } from "@/data/projects.ar";
+import { gsap } from "@/lib/gsap";
 import { ProjectVisual } from "./ProjectVisual";
 import { Reveal } from "./Reveal";
 import { clsx } from "clsx";
@@ -39,15 +41,82 @@ export function ProjectCard({
     ? { Live: "مباشر", Beta: "تجريبي", "Early Access": "وصول مبكر" }
     : { Live: "Live", Beta: "Beta", "Early Access": "Early Access" };
 
+  const cardRef = useRef<HTMLAnchorElement>(null);
+
+  useGSAP(
+    () => {
+      const el = cardRef.current;
+      if (!el) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const frame = el.querySelector<HTMLElement>("[data-project-parallax]");
+      if (!frame) return;
+      gsap.fromTo(
+        frame,
+        { yPercent: -3.5 },
+        {
+          yPercent: 3.5,
+          ease: "none",
+          scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
+        }
+      );
+    },
+    { scope: cardRef }
+  );
+
+  function handlePointerMove(event: MouseEvent<HTMLAnchorElement>) {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    el.style.setProperty("--mx", `${px * 100}%`);
+    el.style.setProperty("--my", `${py * 100}%`);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    gsap.to(el, {
+      rotateX: (0.5 - py) * 3.2,
+      rotateY: (px - 0.5) * 4.2,
+      y: -6,
+      duration: 0.5,
+      ease: "power3.out",
+      transformPerspective: 1300,
+      overwrite: "auto",
+    });
+  }
+
+  function handlePointerLeave() {
+    const el = cardRef.current;
+    if (!el) return;
+    gsap.to(el, {
+      rotateX: 0,
+      rotateY: 0,
+      y: 0,
+      duration: 0.8,
+      ease: "elastic.out(1, 0.5)",
+      overwrite: "auto",
+    });
+  }
+
   return (
     <Reveal delay={delay}>
       <Link
+        ref={cardRef}
         href={`/projects/${project.slug}`}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
         style={{ "--pa": project.accent } as CSSProperties}
         aria-label={`${isAr ? "عرض دراسة حالة" : "View case study"}: ${project.name}`}
-        className="group relative block overflow-hidden rounded-[2rem] border border-line bg-surface p-2 shadow-[0_24px_60px_-44px_rgba(12,18,34,0.4)] transition-all duration-500 hover:-translate-y-1 hover:border-accent/35 hover:shadow-[0_44px_90px_-48px_rgba(20,92,255,0.5)] sm:p-3"
+        className="group relative block overflow-hidden rounded-[2rem] border border-line bg-surface p-2 shadow-[0_24px_60px_-44px_rgba(12,18,34,0.4)] transition-[border-color,box-shadow,background-color] duration-500 will-change-transform hover:border-accent/35 hover:shadow-[0_44px_90px_-48px_rgba(20,92,255,0.5)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:p-3"
       >
-        <div className="grid items-stretch gap-1 lg:grid-cols-[1.04fr_0.96fr]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[2rem] opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+          style={{
+            background:
+              "radial-gradient(560px circle at var(--mx, 50%) var(--my, 50%), rgba(20,92,255,0.13), transparent 62%)",
+          }}
+        />
+        <div className="relative z-10 grid items-stretch gap-1 lg:grid-cols-[1.04fr_0.96fr]">
           {/* Visual panel */}
           <div
             className={clsx(
@@ -68,7 +137,7 @@ export function ProjectCard({
             >
               {project.index}
             </span>
-            <div className="relative">
+            <div data-project-parallax className="relative">
               <ProjectVisual
                 name={project.name}
                 accent={project.accent}
