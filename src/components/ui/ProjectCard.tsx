@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { ArrowUpRight } from "lucide-react";
 import type { Project } from "@/data/projects";
 import { projectsAr } from "@/data/projects.ar";
 import { gsap } from "@/lib/gsap";
+import { clearHoveredProject, setHoveredProject } from "@/lib/assistant-context";
 import { ProjectVisual } from "./ProjectVisual";
 import { Reveal } from "./Reveal";
 import { clsx } from "clsx";
@@ -42,6 +43,10 @@ export function ProjectCard({
     : { Live: "Live", Beta: "Beta", "Early Access": "Early Access" };
 
   const cardRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    return () => clearHoveredProject(project.slug);
+  }, [project.slug]);
 
   useGSAP(
     () => {
@@ -86,6 +91,7 @@ export function ProjectCard({
 
   function handlePointerLeave() {
     const el = cardRef.current;
+    clearHoveredProject(project.slug);
     if (!el) return;
     gsap.to(el, {
       rotateX: 0,
@@ -102,6 +108,11 @@ export function ProjectCard({
       <Link
         ref={cardRef}
         href={`/projects/${project.slug}`}
+        data-project-card={project.slug}
+        data-project-name={project.name}
+        onPointerEnter={() => setHoveredProject(project.slug)}
+        onFocus={() => setHoveredProject(project.slug)}
+        onBlur={() => clearHoveredProject(project.slug)}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         style={{ "--pa": project.accent } as CSSProperties}

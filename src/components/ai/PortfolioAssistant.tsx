@@ -1,13 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowUp, Download, Loader2, Mic, RotateCcw, Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Download, Loader2, Mic, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { clsx } from "clsx";
 import { site } from "@/lib/site";
 import { useLocale } from "@/lib/i18n";
+import { projects, type Project } from "@/data/projects";
+import {
+  getAssistantContext,
+  getServerAssistantContext,
+  setActiveSection,
+  setReadingProject,
+  subscribeAssistantContext,
+} from "@/lib/assistant-context";
 
 type ChatMessage = {
   id: string;
@@ -180,6 +189,28 @@ function TypingDots({ dir }: { dir?: "ltr" | "rtl" }) {
   );
 }
 
+/** AI agent glyph (Remix Icon, Apache-2.0) — stored at /icons/ai-agent.svg and masked so it inherits color. */
+function AgentGlyph({ className }: { className?: string }) {
+  return <span aria-hidden="true" className={clsx("ai-agent-glyph", className)} />;
+}
+
+/** Fills a `{name}` template, keeping Latin brand names isolated and unbroken inside Arabic text. */
+function TemplateName({ template, name }: { template: string; name: string }) {
+  const index = template.indexOf("{name}");
+  if (index === -1) return <>{template}</>;
+  const before = template.slice(0, index);
+  const after = template.slice(index + "{name}".length);
+  return (
+    <>
+      {before}
+      <span dir="ltr" className="inline-block whitespace-nowrap align-baseline">
+        {name}
+      </span>
+      {after}
+    </>
+  );
+}
+
 export function PortfolioAssistant() {
   const { locale, t } = useLocale();
   const isAr = locale === "ar";
@@ -194,6 +225,15 @@ export function PortfolioAssistant() {
   const [speaking, setSpeaking] = useState(false);
   const [voiceReplies, setVoiceReplies] = useState(true);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [hoverBubbleSlug, setHoverBubbleSlug] = useState<string | null>(null);
+  const [dismissedBubbleSlug, setDismissedBubbleSlug] = useState<string | null>(null);
+
+  const pathname = usePathname();
+  const liveContext = useSyncExternalStore(
+    subscribeAssistantContext,
+    getAssistantContext,
+    getServerAssistantContext
+  );
 
   const idRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -205,6 +245,41 @@ export function PortfolioAssistant() {
   const autoOpenRef = useRef(false);
   const openRef = useRef(false);
   const messagesRef = useRef<ChatMessage[]>([]);
+
+  // ---- Live page awareness: which project / section is the visitor looking at? ----
+  const currentProject = projects.find((p) => pathname === `/projects/${p.slug}`) ?? null;
+  const hoveredProject = liveContext.hoveredProject
+    ? projects.find((p) => p.slug === liveContext.hoveredProject) ?? null
+    : null;
+  const readingProject = liveContext.readingProject
+    ? projects.find((p) => p.slug === liveContext.readingProject) ?? null
+    : null;
+  const focusedProject = currentProject ?? hoveredProject ?? readingProject;
+
+  const hoverBubbleActive =
+    hoveredProject && hoverBubbleSlug === hoveredProject.slug ? hoveredProject.slug : null;
+  const bubbleCandidateSlug =
+    !open && !currentProject ? hoverBubbleActive ?? readingProject?.slug ?? null : null;
+  const activeBubbleProject =
+    bubbleCandidateSlug && bubbleCandidateSlug !== dismissedBubbleSlug
+      ? projects.find((p) => p.slug === bubbleCandidateSlug) ?? null
+      : null;
+
+  const agentState = open
+    ? "open"
+    : busy
+      ? "thinking"
+      : listening
+        ? "listening"
+        : activeBubbleProject
+          ? "focused"
+          : "idle";
+
+  const contextChip = currentProject
+    ? { template: t.assistant.contextCaseStudy, name: currentProject.name }
+    : focusedProject
+      ? { template: t.assistant.contextViewing, name: focusedProject.name }
+      : null;
 
   const nextId = () => {
     idRef.current += 1;
@@ -372,6 +447,191 @@ export function PortfolioAssistant() {
     el.scrollTop = el.scrollHeight;
   }, [messages, busy, open]);
 
+  // Pause detection: once scrolling settles, remember which project card is on screen
+  // so the assistant (and its agent bubble) reacts to the project the visitor stopped on.
+  useEffect(() => {
+    if (pathname !== "/") {
+      setReadingProject(null);
+      return;
+    }
+    let cards = Array.from(document.querySelectorAll<HTMLElement>("[data-project-card]"));
+    if (!cards.length) {
+      setReadingProject(null);
+      return;
+    }
+    const ratios = new Map<string, number>();
+    let settleTimer: number | null = null;
+    let retryTimer: number | null = null;
+
+    const commit = () => {
+      let bestSlug: string | null = null;
+      let bestRatio = 0;
+      ratios.forEach((ratio, slug) => {
+        if (ratio > bestRatio) {
+          bestRatio = ratio;
+          bestSlug = slug;
+        }
+      });
+      setReadingProject(bestRatio >= 0.35 ? bestSlug : null);
+    };
+
+    const scheduleCommit = () => {
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(commit, 420);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const slug = (entry.target as HTMLElement).dataset.projectCard;
+          if (slug) ratios.set(slug, entry.isIntersecting ? entry.intersectionRatio : 0);
+        }
+        scheduleCommit();
+      },
+      { threshold: [0, 0.25, 0.35, 0.5, 0.75, 1] }
+    );
+
+    const observeAll = () => {
+      cards = Array.from(document.querySelectorAll<HTMLElement>("[data-project-card]"));
+      cards.forEach((card) => observer.observe(card));
+    };
+    observeAll();
+    retryTimer = window.setTimeout(() => {
+      if (!cards.length) observeAll();
+    }, 400);
+
+    return () => {
+      observer.disconnect();
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      setReadingProject(null);
+    };
+  }, [pathname]);
+
+  // Track which home-page section is currently in view for live context.
+  useEffect(() => {
+    if (pathname !== "/") {
+      setActiveSection(null);
+      return;
+    }
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("main section[id]"));
+    if (!sections.length) {
+      setActiveSection(null);
+      return;
+    }
+    const visible = new Map<string, boolean>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          visible.set(entry.target.id, entry.isIntersecting);
+        }
+        const active = sections.find((section) => visible.get(section.id));
+        setActiveSection(active?.id ?? null);
+      },
+      { rootMargin: "-40% 0px -50% 0px", threshold: 0 }
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  // Only surface the agent's contextual bubble after the visitor dwells on a project
+  // (hover for ~0.65s, or pauses scrolling on a project card).
+  useEffect(() => {
+    if (open || currentProject || !hoveredProject) {
+      if (!hoveredProject) {
+        const clear = window.setTimeout(() => setHoverBubbleSlug(null), 0);
+        return () => window.clearTimeout(clear);
+      }
+      return;
+    }
+    const slug = hoveredProject.slug;
+    const timer = window.setTimeout(() => setHoverBubbleSlug(slug), 650);
+    return () => window.clearTimeout(timer);
+  }, [open, currentProject, hoveredProject]);
+
+  // Agent motion: magnetic pull + gaze toward the pointer and tilt with scroll velocity.
+  useEffect(() => {
+    const btn = launcherRef.current;
+    if (!btn) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let raf = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let hasPointer = false;
+    let lastY = window.scrollY;
+    let scrollTimer: number | null = null;
+
+    const applyPointer = () => {
+      raf = 0;
+      if (!finePointer || !hasPointer) return;
+      const rect = btn.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = pointerX - cx;
+      const dy = pointerY - cy;
+      const distance = Math.hypot(dx, dy);
+      const proximity = Math.max(0, 1 - distance / 170);
+      const pull = distance > 1 ? proximity * 7 : 0;
+      btn.style.setProperty("--pull-x", `${((dx / (distance || 1)) * pull).toFixed(2)}px`);
+      btn.style.setProperty("--pull-y", `${((dy / (distance || 1)) * pull).toFixed(2)}px`);
+      const lookX = (pointerX / window.innerWidth - 0.5) * 2;
+      const lookY = (pointerY / window.innerHeight - 0.5) * 2;
+      btn.style.setProperty("--look-x", lookX.toFixed(3));
+      btn.style.setProperty("--look-y", lookY.toFixed(3));
+      btn.style.setProperty("--tilt", `${(lookX * 4.5).toFixed(2)}deg`);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      hasPointer = true;
+      if (!raf) raf = window.requestAnimationFrame(applyPointer);
+    };
+
+    const onPointerGone = () => {
+      hasPointer = false;
+      btn.style.setProperty("--pull-x", "0px");
+      btn.style.setProperty("--pull-y", "0px");
+      btn.style.setProperty("--tilt", "0deg");
+      btn.style.setProperty("--look-x", "0");
+      btn.style.setProperty("--look-y", "0");
+    };
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+      lastY = y;
+      const velocity = Math.max(-1, Math.min(1, delta / 70));
+      btn.style.setProperty("--scroll-vel", velocity.toFixed(3));
+      btn.style.setProperty("--scroll-rot", `${(velocity * 8).toFixed(2)}deg`);
+      if (scrollTimer !== null) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        btn.style.setProperty("--scroll-vel", "0");
+        btn.style.setProperty("--scroll-rot", "0deg");
+      }, 170);
+    };
+
+    if (finePointer) {
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      document.documentElement.addEventListener("mouseleave", onPointerGone);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      if (scrollTimer !== null) window.clearTimeout(scrollTimer);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.documentElement.removeEventListener("mouseleave", onPointerGone);
+      window.removeEventListener("scroll", onScroll);
+      ["--pull-x", "--pull-y", "--tilt", "--look-x", "--look-y", "--scroll-vel", "--scroll-rot"].forEach(
+        (prop) => btn.style.removeProperty(prop)
+      );
+    };
+  }, []);
+
   const newChat = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -411,11 +671,21 @@ export function PortfolioAssistant() {
       setMessages((prev) => prev.map((m) => (m.id === assistantId ? updater(m) : m)));
     };
 
+    const liveFocusProject = currentProject ? null : hoveredProject?.slug ?? readingProject?.slug ?? null;
+
     try {
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history, locale }),
+        body: JSON.stringify({
+          messages: history,
+          locale,
+          context: {
+            path: pathname,
+            section: liveContext.section,
+            focusProject: liveFocusProject,
+          },
+        }),
         signal: controller.signal,
       });
 
@@ -576,9 +846,36 @@ export function PortfolioAssistant() {
     }
   }
 
+  function askAboutProject(project: Project) {
+    const question = isAr
+      ? `ما أبرز مميزات مشروع ${project.name}؟`
+      : `What are the key features of ${project.name}?`;
+    setDismissedBubbleSlug(null);
+    setOpen(true);
+    setInput(question);
+  }
+
+  const contextSuggestions = focusedProject
+    ? isAr
+      ? [
+          `ما أبرز مميزات مشروع ${focusedProject.name}؟`,
+          `ما التقنيات المستخدمة في ${focusedProject.name}؟`,
+          "كيف يمكنني التواصل مع كريم؟",
+        ]
+      : [
+          `What are the key features of ${focusedProject.name}?`,
+          `Which technologies does ${focusedProject.name} use?`,
+          "How can I contact Kareem?",
+        ]
+    : [];
+  const suggestions = Array.from(new Set([...contextSuggestions, ...t.assistant.suggestions])).slice(
+    0,
+    focusedProject ? 5 : 4
+  );
+
   const suggestionChips = (
     <div className="flex flex-wrap gap-2">
-      {t.assistant.suggestions.map((suggestion) => (
+      {suggestions.map((suggestion) => (
         <button
           key={suggestion}
           type="button"
@@ -610,33 +907,96 @@ export function PortfolioAssistant() {
 
   return (
     <>
-      {/* Launcher */}
-      <button
-        ref={launcherRef}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls="portfolio-assistant-panel"
-        aria-label={open ? t.assistant.close : t.assistant.openLabel}
-        className="group fixed bottom-5 end-5 z-[65] inline-flex size-[52px] items-center justify-center rounded-full border border-white/15 bg-[#0b1426] p-0 text-white shadow-[0_20px_50px_-15px_rgba(20,92,255,0.85)] transition-all duration-300 hover:border-white/30 hover:bg-[#0e1a33] sm:bottom-6 sm:end-6 sm:h-14 sm:w-auto sm:justify-start sm:gap-2.5 sm:px-2 sm:pe-5"
-      >
-        <span className="relative inline-flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-accent to-[#22d3ee] text-white">
-          {open ? (
-            <X className="size-4" aria-hidden="true" />
-          ) : (
-            <Sparkles className="size-4" aria-hidden="true" />
+      {/* AI agent launcher + contextual project bubble */}
+      <div className="fixed bottom-5 end-5 z-[65] flex flex-col items-end gap-3 sm:bottom-6 sm:end-6">
+        <AnimatePresence>
+          {activeBubbleProject && (
+            <motion.div
+              key={activeBubbleProject.slug}
+              initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: reduceMotion ? 0.1 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-[min(78vw,264px)]"
+            >
+              <div className="relative overflow-hidden rounded-2xl border border-white/12 bg-[#0b1426]/95 p-3.5 text-white shadow-[0_26px_70px_-24px_rgba(0,0,0,0.85),0_0_0_1px_rgba(20,92,255,0.14)] backdrop-blur-xl">
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_80%_at_100%_0%,rgba(20,92,255,0.38),transparent_65%)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => askAboutProject(activeBubbleProject)}
+                  className="relative flex w-full items-start gap-2.5 pe-5 text-start"
+                >
+                  <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent/25 text-[#9db9ff]">
+                    <AgentGlyph className="size-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium leading-snug text-white">
+                      <TemplateName
+                        template={t.assistant.agentAskAbout}
+                        name={activeBubbleProject.name}
+                      />
+                    </span>
+                    <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#9db9ff]">
+                      {t.assistant.agentAskCta}
+                      <ArrowUpRight className="size-3 rtl:-scale-x-100" aria-hidden="true" />
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDismissedBubbleSlug(activeBubbleProject.slug);
+                  }}
+                  aria-label={t.assistant.agentDismiss}
+                  className="absolute end-2 top-2 inline-flex size-6 items-center justify-center rounded-full text-white/40 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </motion.div>
           )}
-          {!open && (
-            <span className="absolute -end-0.5 -top-0.5 flex size-3" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
-              <span className="relative inline-flex size-3 rounded-full border-2 border-[#0b1426] bg-emerald-400" />
+        </AnimatePresence>
+
+        <button
+          ref={launcherRef}
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="portfolio-assistant-panel"
+          aria-label={open ? t.assistant.close : t.assistant.openLabel}
+          data-agent-state={agentState}
+          className="ai-agent-btn group relative inline-flex h-[58px] w-[58px] items-center justify-center gap-2.5 rounded-full border border-white/15 bg-[#0b1426]/95 p-1 text-white shadow-[0_20px_50px_-15px_rgba(20,92,255,0.85)] backdrop-blur-xl transition-colors hover:border-white/30 sm:h-14 sm:w-auto sm:justify-start sm:pe-5"
+        >
+          <span className="ai-agent-orb relative inline-flex size-[48px] shrink-0 items-center justify-center rounded-full">
+            <span aria-hidden="true" className="ai-agent-halo pointer-events-none absolute -inset-2 rounded-full" />
+            <span aria-hidden="true" className="ai-agent-ring pointer-events-none absolute -inset-px rounded-full" />
+            <span className="relative z-10 inline-flex size-full items-center justify-center rounded-full bg-[#0b1426] text-white">
+              {open ? (
+                <X className="size-5" aria-hidden="true" />
+              ) : (
+                <AgentGlyph className="size-6 text-[#dbe8ff]" />
+              )}
             </span>
-          )}
-        </span>
-        <span className="hidden text-sm font-medium sm:inline">
-          {open ? (isAr ? "إغلاق المساعد" : "Close assistant") : t.assistant.launcher}
-        </span>
-      </button>
+            {!open && (
+              <span className="absolute -end-0.5 -top-0.5 z-20 flex size-3" aria-hidden="true">
+                <span
+                  className={clsx(
+                    "absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60",
+                    !reduceMotion && "animate-ping"
+                  )}
+                />
+                <span className="relative inline-flex size-3 rounded-full border-2 border-[#0b1426] bg-emerald-400" />
+              </span>
+            )}
+          </span>
+          <span className="hidden text-sm font-medium sm:inline">
+            {open ? (isAr ? "إغلاق المساعد" : "Close assistant") : t.assistant.launcher}
+          </span>
+        </button>
+      </div>
 
       <AnimatePresence>
         {open && (
@@ -676,7 +1036,7 @@ export function PortfolioAssistant() {
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 font-display text-sm font-semibold tracking-tight text-white">
                     <span className="truncate">{t.assistant.title}</span>
-                    <Sparkles className="size-3.5 shrink-0 text-[#7dd3fc]" aria-hidden="true" />
+                    <AgentGlyph className="size-3.5 shrink-0 text-[#7dd3fc]" />
                   </p>
                   <p className="truncate text-[11px] text-white/45">{t.assistant.subtitle}</p>
                 </div>
@@ -724,6 +1084,23 @@ export function PortfolioAssistant() {
               </div>
             </div>
 
+            {/* Live page context — shows the visitor what the assistant currently knows */}
+            {contextChip && (
+              <div
+                role="status"
+                className="relative flex items-center gap-2 border-b border-white/10 bg-[#0b1426]/55 px-4 py-2 text-[11px] text-white/60"
+              >
+                <span className="relative flex size-1.5 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#7da2ff] opacity-60 motion-reduce:animate-none" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-[#7da2ff]" />
+                </span>
+                <AgentGlyph className="size-3.5 shrink-0 text-[#9db9ff]" />
+                <span className="truncate">
+                  <TemplateName template={contextChip.template} name={contextChip.name} />
+                </span>
+              </div>
+            )}
+
             {/* Conversation */}
             <div
               ref={scrollRef}
@@ -737,7 +1114,7 @@ export function PortfolioAssistant() {
                 <div className="flex h-full flex-col">
                   <div className="flex items-start gap-2.5">
                     <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-[#9db9ff]">
-                      <Sparkles className="size-4" aria-hidden="true" />
+                      <AgentGlyph className="size-4" />
                     </span>
                     <p
                       dir="auto"
@@ -769,7 +1146,7 @@ export function PortfolioAssistant() {
                   ) : (
                     <div key={message.id} className="flex items-start gap-2.5">
                       <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-[#9db9ff]">
-                        <Sparkles className="size-4" aria-hidden="true" />
+                        <AgentGlyph className="size-4" />
                       </span>
                       <div
                         dir="auto"

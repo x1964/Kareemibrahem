@@ -398,6 +398,99 @@ html.intro-pending .intro-overlay {
   }
 }
 
+/* ---- AI agent launcher: magnetic pointer tracking, gaze, and project-focus reactions ---- */
+.ai-agent-glyph {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask: url("/icons/ai-agent.svg") center / contain no-repeat;
+  mask: url("/icons/ai-agent.svg") center / contain no-repeat;
+}
+
+.ai-agent-btn {
+  transform: translate3d(var(--pull-x, 0px), var(--pull-y, 0px), 0) rotate(var(--scroll-rot, 0deg));
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.4s ease;
+  will-change: transform;
+}
+
+.ai-agent-btn[data-agent-state="focused"] {
+  border-color: rgba(125, 162, 255, 0.55);
+  box-shadow:
+    0 22px 55px -14px rgba(20, 92, 255, 0.95),
+    0 0 0 1px rgba(125, 162, 255, 0.2);
+}
+
+.ai-agent-orb {
+  transform: perspective(520px) rotateX(calc(var(--look-y, 0) * -11deg))
+    rotateY(calc(var(--look-x, 0) * 15deg));
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+
+.ai-agent-halo {
+  background: radial-gradient(circle, rgba(20, 92, 255, 0.65) 0%, rgba(34, 211, 238, 0.22) 45%, transparent 70%);
+  filter: blur(10px);
+  opacity: 0.65;
+  animation: agent-halo 3.4s ease-in-out infinite;
+  transition: opacity 0.35s ease;
+}
+
+.ai-agent-btn[data-agent-state="focused"] .ai-agent-halo {
+  opacity: 1;
+  animation-duration: 1.5s;
+}
+
+.ai-agent-btn[data-agent-state="thinking"] .ai-agent-halo {
+  opacity: 1;
+  animation-duration: 0.9s;
+}
+
+.ai-agent-ring {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(125, 162, 255, 0.85) 90deg,
+    rgba(34, 211, 238, 0.7) 180deg,
+    transparent 280deg
+  );
+  opacity: 0.7;
+  animation: agent-ring-spin 4.2s linear infinite;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.4px));
+}
+
+.ai-agent-btn[data-agent-state="focused"] .ai-agent-ring {
+  opacity: 1;
+  animation-duration: 1.6s;
+}
+
+.ai-agent-btn[data-agent-state="listening"] .ai-agent-ring,
+.ai-agent-btn[data-agent-state="thinking"] .ai-agent-ring {
+  opacity: 1;
+  animation-duration: 1s;
+}
+
+@keyframes agent-halo {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+  }
+}
+
+@keyframes agent-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

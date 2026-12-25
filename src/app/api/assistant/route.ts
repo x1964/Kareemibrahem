@@ -3,6 +3,7 @@ import {
   localAnswer,
   type AssistantLocale,
   type AssistantMessage,
+  type AssistantPageContext,
 } from "@/lib/ai-knowledge";
 
 // Route runs on the Node.js runtime and only handles POST — never prerendered.
@@ -155,7 +156,8 @@ async function streamFromProvider(
   provider: Provider,
   messages: AssistantMessage[],
   locale: AssistantLocale,
-  origin: string | null
+  origin: string | null,
+  context: AssistantPageContext
 ): Promise<Response> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -171,7 +173,7 @@ async function streamFromProvider(
     headers,
     body: JSON.stringify({
       model: provider.model,
-      messages: [{ role: "system", content: buildSystemPrompt(locale) }, ...messages],
+      messages: [{ role: "system", content: buildSystemPrompt(locale, context) }, ...messages],
       temperature: 0.3,
       max_tokens: 600,
       stream: true,
@@ -279,7 +281,7 @@ export async function POST(request: Request) {
     return new Response("Invalid JSON body.", { status: 400, headers: textHeaders("error") });
   }
 
-  const payload = (body ?? {}) as { messages?: unknown; locale?: unknown };
+  const payload = (body ?? {}) as { messages?: unknown; locale?: unknown; context?: unknown };
 
   if (!Array.isArray(payload.messages)) {
     return new Response("`messages` must be an array.", { status: 400, headers: textHeaders("error") });
@@ -312,18 +314,28 @@ export async function POST(request: Request) {
   }
 
   const locale: AssistantLocale = payload.locale === "en" ? "en" : "ar";
+  const rawContext =
+    payload.context && typeof payload.context === "object"
+      ? (payload.context as { path?: unknown; focusProject?: unknown; section?: unknown })
+      : {};
+  const context: AssistantPageContext = {
+    path: typeof rawContext.path === "string" ? rawContext.path.slice(0, 120) : undefined,
+    focusProject:
+      typeof rawContext.focusProject === "string" ? rawContext.focusProject.slice(0, 60) : undefined,
+    section: typeof rawContext.section === "string" ? rawContext.section.slice(0, 40) : undefined,
+  };
   const provider = resolveProvider();
 
   // No API key configured → answer locally from the portfolio knowledge base.
   if (!provider) {
-    return new Response(localAnswer(last.content, locale), { headers: textHeaders("local") });
+    return new Response(localAnswer(last.content, locale, context), { headers: textHeaders("local") });
   }
 
   try {
-    return await streamFromProvider(provider, messages, locale, request.headers.get("origin"));
+    return await streamFromProvider(provider, messages, locale, request.headers.get("origin"), context);
   } catch (error) {
     // Log the provider failure server-side, but keep the visitor experience graceful.
     console.error("[assistant] provider request failed:", error);
-    return new Response(localAnswer(last.content, locale), { headers: textHeaders("fallback") });
+    return new Response(localAnswer(last.content, locale, context), { headers: textHeaders("fallback") });
   }
 }

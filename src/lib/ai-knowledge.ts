@@ -1,11 +1,117 @@
 import { site } from "@/lib/site";
-import { projects } from "@/data/projects";
+import { projects, type Project } from "@/data/projects";
 import { projectsAr } from "@/data/projects.ar";
 import { skillCategories } from "@/data/skills";
 
 export type AssistantLocale = "ar" | "en";
 export type AssistantRole = "user" | "assistant";
 export type AssistantMessage = { role: AssistantRole; content: string };
+
+/** Live page context sent by the widget so the assistant knows where the visitor is. */
+export type AssistantPageContext = {
+  path?: string;
+  focusProject?: string;
+  section?: string;
+};
+
+const SECTION_LABELS: Record<string, { en: string; ar: string }> = {
+  work: { en: "Selected Work (projects)", ar: "الأعمال المختارة (المشاريع)" },
+  about: { en: "About Kareem", ar: "نبذة عن كريم" },
+  expertise: { en: "Expertise / skills", ar: "الخبرات والمهارات" },
+  journey: { en: "Journey & education", ar: "الرحلة والتعليم" },
+  contact: { en: "Contact", ar: "التواصل" },
+};
+
+function findProject(slug?: string | null): Project | undefined {
+  if (!slug) return undefined;
+  return projects.find((p) => p.slug === slug);
+}
+
+function pageProjectFromPath(path?: string | null): Project | undefined {
+  if (!path) return undefined;
+  const match = /^\/projects\/([a-z0-9-]+)/.exec(path);
+  return match ? findProject(match[1]) : undefined;
+}
+
+function projectLinks(p: Project): string {
+  return [
+    `case study: /projects/${p.slug}`,
+    p.website ? `live site: ${p.website}` : null,
+    p.github ? `GitHub: ${p.github}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function projectContextLines(p: Project, detailed: boolean): string[] {
+  const ar = projectsAr[p.slug];
+  const lines = [
+    `Name: ${p.name} — status: ${statusEn[p.status]} / ${statusAr[p.status] ?? p.status}`,
+    `Case study path: /projects/${p.slug}`,
+    `Tagline (EN): ${p.tagline}`,
+    ar ? `Tagline (AR): ${ar.tagline}` : null,
+    `Description (EN): ${p.description}`,
+    ar ? `Description (AR): ${ar.description}` : null,
+    `Tech: ${p.tech.join(", ")}`,
+    `Features (EN): ${p.features.join("; ")}`,
+    ar ? `Features (AR): ${ar.features.join("؛ ")}` : null,
+    `Links: ${projectLinks(p)}`,
+  ];
+  if (detailed) {
+    lines.push(`Overview (EN): ${p.overview.map((o) => `${o.heading}: ${o.body}`).join(" ")}`);
+    if (ar) lines.push(`Overview (AR): ${ar.overview.map((o) => `${o.heading}: ${o.body}`).join(" ")}`);
+    lines.push(`Objectives (EN): ${p.objectives.join("; ")}`);
+    if (ar) lines.push(`Objectives (AR): ${ar.objectives.join("؛ ")}`);
+    lines.push(`Responsibilities (EN): ${p.responsibilities.join("; ")}`);
+    if (ar) lines.push(`Responsibilities (AR): ${ar.responsibilities.join("؛ ")}`);
+  }
+  return lines.filter((line): line is string => Boolean(line));
+}
+
+function visitorContextBlock(locale: AssistantLocale, context?: AssistantPageContext): string {
+  const rawPath = (context?.path ?? "/").split(/[?#]/)[0].slice(0, 120) || "/";
+  const pageProject = pageProjectFromPath(rawPath);
+  const focusProject = findProject(context?.focusProject);
+  const section = context?.section && SECTION_LABELS[context.section] ? context.section : null;
+
+  const lines: string[] = [];
+
+  if (pageProject) {
+    lines.push(`- Current page: project case study for "${pageProject.name}" at ${rawPath}.`);
+  } else if (rawPath === "/" || rawPath === "") {
+    lines.push("- Current page: home page (/).");
+  } else if (rawPath === "/start") {
+    lines.push("- Current page: project brief page (/start). The visitor may be preparing a project inquiry.");
+  } else if (rawPath.startsWith("/projects/")) {
+    lines.push(`- Current page: a project case study page (${rawPath}).`);
+  } else {
+    lines.push(`- Current page: ${rawPath}.`);
+  }
+
+  if (section) {
+    lines.push(`- Section currently in view: ${SECTION_LABELS[section][locale]} (id: ${section}).`);
+  }
+
+  if (focusProject && focusProject.slug !== pageProject?.slug) {
+    lines.push(
+      `- The visitor is currently hovering over or pausing on the project card for "${focusProject.name}". If they ask about "this project" / «هذا المشروع» / «المشروع ده», they most likely mean ${focusProject.name}.`
+    );
+  }
+
+  if (pageProject) {
+    lines.push(`- Project the visitor is reading right now:\n${projectContextLines(pageProject, true).map((l) => `  - ${l}`).join("\n")}`);
+  }
+  if (focusProject && focusProject.slug !== pageProject?.slug) {
+    lines.push(`- Brief on the focused project:\n${projectContextLines(focusProject, false).map((l) => `  - ${l}`).join("\n")}`);
+  }
+
+  if (!lines.length) return "";
+
+  return `\n\n## Visitor context (live — use it naturally)
+${lines.join("\n")}
+- When the visitor says "this project", "this page", "here", «هذا المشروع», «هذه الصفحة» or similar, resolve it from the context above. You may proactively tailor your next-step suggestion to the page or project they are viewing.
+- Never recite this context metadata or mention that you received context; simply answer like a well-informed guide.`;
+}
 
 const statusAr: Record<string, string> = {
   Live: "مباشر",
@@ -28,7 +134,7 @@ const skillNamesAr: Record<string, string> = {
 };
 
 /** System prompt for the portfolio assistant — built from live site data so facts stay in sync. */
-export function buildSystemPrompt(locale: AssistantLocale): string {
+export function buildSystemPrompt(locale: AssistantLocale, context?: AssistantPageContext): string {
   const skillsEn = skillCategories
     .map((c) => `- ${c.title}: ${c.items.join(", ")}`)
     .join("\n");
@@ -123,7 +229,7 @@ ${projectDetails}
 ### Suggested next steps to offer visitors
 - Explore all work at /#work or a specific case study at /projects/{slug}.
 - Download the CV at /resume.pdf.
-- Get in touch at /#contact, email ${site.email}, or start a brief at /start.`;
+- Get in touch at /#contact, email ${site.email}, or start a brief at /start.${visitorContextBlock(locale, context)}`;
 }
 
 const ARABIC_TEXT = /[\u0600-\u06FF]/;
@@ -139,13 +245,55 @@ function matches(text: string, terms: string[]): boolean {
   return terms.some((term) => text.includes(term));
 }
 
+function projectAnswer(p: Project, ar: boolean): string {
+  const tr = projectsAr[p.slug];
+  const tagline = ar ? (tr?.tagline ?? p.tagline) : p.tagline;
+  const description = ar ? (tr?.description ?? p.description) : p.description;
+  const features = ar ? (tr?.features ?? p.features) : p.features;
+  const status = ar ? (statusAr[p.status] ?? p.status) : p.status;
+  const lines = ar
+    ? [
+        `مشروع ${p.name} — ${tagline}`,
+        description,
+        `• الحالة: ${status}`,
+        `• التقنيات: ${p.tech.join("، ")}`,
+        `• أبرز المميزات: ${features.slice(0, 4).join("؛ ")}`,
+        `• دراسة الحالة: /projects/${p.slug}`,
+        p.website ? `• الموقع الرسمي: ${p.website}` : null,
+      ]
+    : [
+        `${p.name} — ${tagline}`,
+        description,
+        `• Status: ${status}`,
+        `• Tech: ${p.tech.join(", ")}`,
+        `• Key features: ${features.slice(0, 4).join("; ")}`,
+        `• Case study: /projects/${p.slug}`,
+        p.website ? `• Live site: ${p.website}` : null,
+      ];
+  return lines.filter(Boolean).join("\n");
+}
+
 /**
  * Deterministic fallback answer built from portfolio data.
  * Used when no AI API key is configured, or when the provider request fails.
  */
-export function localAnswer(question: string, locale: AssistantLocale): string {
+export function localAnswer(
+  question: string,
+  locale: AssistantLocale,
+  context?: AssistantPageContext
+): string {
   const ar = wantsArabic(question, locale);
   const q = question.toLowerCase();
+
+  // "This project / this page" resolves against the live page context.
+  const contextProject = pageProjectFromPath(context?.path) ?? findProject(context?.focusProject);
+  const refersToHere =
+    /(this project|this page|current project|this case study|right here|\bhere\b|هذا المشروع|المشروع ده|المشروع دا|المشروع الحالي|دراسة الحالة دي|هذه الصفحة|هذة الصفحة|الصفحة دي|الصفحه دي|الصفحه ديه|هنا|ايه ده|إيه ده|ما هذا|ماذا يوجد هنا)/i.test(
+      question
+    );
+  if (contextProject && refersToHere) {
+    return projectAnswer(contextProject, ar);
+  }
 
   // Specific project questions
   const projectKeys: Record<string, string[]> = {
@@ -156,25 +304,7 @@ export function localAnswer(question: string, locale: AssistantLocale): string {
   };
   for (const p of projects) {
     if (matches(q, projectKeys[p.slug] ?? [p.slug, p.name.toLowerCase()])) {
-      const tr = projectsAr[p.slug];
-      const tagline = ar ? (tr?.tagline ?? p.tagline) : p.tagline;
-      const status = ar ? (statusAr[p.status] ?? p.status) : p.status;
-      const lines = ar
-        ? [
-            `مشروع ${p.name} — ${tagline}`,
-            `• الحالة: ${status}`,
-            `• التقنيات: ${p.tech.join("، ")}`,
-            `• دراسة الحالة: /projects/${p.slug}`,
-            p.website ? `• الموقع المباشر: ${p.website}` : null,
-          ]
-        : [
-            `${p.name} — ${tagline}`,
-            `• Status: ${status}`,
-            `• Tech: ${p.tech.join(", ")}`,
-            `• Case study: /projects/${p.slug}`,
-            p.website ? `• Live site: ${p.website}` : null,
-          ];
-      return lines.filter(Boolean).join("\n");
+      return projectAnswer(p, ar);
     }
   }
 
@@ -272,7 +402,14 @@ export function localAnswer(question: string, locale: AssistantLocale): string {
   }
 
   // Fallback
-  return ar
-    ? `أنا مساعد كريم الذكي، ويمكنني مساعدتك في التعرف على:\n• المشاريع ودراسات الحالة: /#work\n• المهارات التقنية: /#expertise\n• الخبرة والرحلة المهنية: /#about\n• التواصل والاستفسارات: /#contact\nيمكنك كتابة سؤالك عن أيٍّ من هذه الأقسام.`
-    : `I'm Kareem's AI assistant — I can help you explore:\n• Projects & case studies: /#work\n• Technical skills: /#expertise\n• Experience & journey: /#about\n• Contact & inquiries: /#contact\nAsk me about any of these.`;
+  if (ar) {
+    const prefix = contextProject
+      ? `أنت الآن في صفحة مشروع ${contextProject.name} (/projects/${contextProject.slug})، ويمكنك سؤالي عن هذا المشروع تحديدًا.\n`
+      : "";
+    return `${prefix}أنا مساعد كريم الذكي، ويمكنني مساعدتك في التعرف على:\n• المشاريع ودراسات الحالة: /#work\n• المهارات التقنية: /#expertise\n• الخبرة والرحلة المهنية: /#about\n• التواصل والاستفسارات: /#contact\nيمكنك كتابة سؤالك عن أيٍّ من هذه الأقسام.`;
+  }
+  const prefix = contextProject
+    ? `You are currently on the project page for ${contextProject.name} (/projects/${contextProject.slug}), so feel free to ask about this project specifically.\n`
+    : "";
+  return `${prefix}I'm Kareem's AI assistant — I can help you explore:\n• Projects & case studies: /#work\n• Technical skills: /#expertise\n• Experience & journey: /#about\n• Contact & inquiries: /#contact\nAsk me about any of these.`;
 }

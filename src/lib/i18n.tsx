@@ -105,6 +105,11 @@ type Dictionary = {
     voiceReplyOn: string;
     voiceReplyOff: string;
     voiceSpeakWelcome: string;
+    contextViewing: string;
+    contextCaseStudy: string;
+    agentAskAbout: string;
+    agentAskCta: string;
+    agentDismiss: string;
   };
   toggle: string;
 };
@@ -220,6 +225,11 @@ const en: Dictionary = {
     voiceReplyOn: "Voice replies on",
     voiceReplyOff: "Voice replies off",
     voiceSpeakWelcome: "Play welcome message",
+    contextViewing: "Viewing now: {name}",
+    contextCaseStudy: "Case study: {name}",
+    agentAskAbout: "Any questions about {name}?",
+    agentAskCta: "Ask me about it",
+    agentDismiss: "Dismiss suggestion",
   },
   toggle: "العربية",
 };
@@ -335,6 +345,11 @@ const ar: Dictionary = {
     voiceReplyOn: "الردود الصوتية مُفعّلة",
     voiceReplyOff: "الردود الصوتية مُغلقة",
     voiceSpeakWelcome: "تشغيل رسالة الترحيب",
+    contextViewing: "تستعرض الآن: {name}",
+    contextCaseStudy: "دراسة حالة: {name}",
+    agentAskAbout: "هل لديك سؤال عن {name}؟",
+    agentAskCta: "اسألني عنه",
+    agentDismiss: "إخفاء الاقتراح",
   },
   toggle: "English",
 };

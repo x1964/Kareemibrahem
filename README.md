@@ -8,7 +8,8 @@ Personal portfolio of **Kareem Ibrahem**, a full-stack developer building modern
 
 - **Fully bilingual** — Arabic-first RTL and English LTR, with a persisted language toggle across every page
 - **Cinematic motion** — first-visit intro curtain, Lenis smooth scrolling, GSAP scroll-triggered reveals, word-by-word heading masks, 3D card/portrait tilt, aurora backdrops, film grain, cursor glow, marquee, magnetic buttons, and staggered section animations (all `prefers-reduced-motion` safe)
-- **AI portfolio assistant** — a floating, bilingual chat guide (`POST /api/assistant`) that answers visitor questions about Kareem's work, skills, and contact options using any OpenAI-compatible provider, with a built-in local fallback when no API key is set. It greets visitors when the site opens and supports two-way **voice conversation** (speech-to-text + spoken replies) where the browser supports the Web Speech API
+- **AI portfolio assistant** — a floating, bilingual chat guide (`POST /api/assistant`) that answers visitor questions about Kareem's work, skills, and contact options using any OpenAI-compatible provider, with a built-in local fallback when no API key is set. It greets visitors when the site opens, supports two-way **voice conversation** (speech-to-text + spoken replies) where the browser supports the Web Speech API, and is **page-aware**: it knows which page, section, and project the visitor is viewing or pausing on, tailors its suggestions, and reacts to project cards with a contextual prompt bubble
+- **AI-agent launcher** — a custom animated launcher built around an AI-agent glyph: it leans toward the pointer, tilts with scroll velocity, spins its halo when focused/thinking/listening, and expands into a project-aware bubble when a visitor hovers or settles on any project
 - **Project case studies** — detailed `/projects/[slug]` pages in both languages
 - **Project intake** — a guided 6-step questionnaire (5 questions + review) at `/start` for freelance/project inquiries
 - **Contact forms** — client-side submission via Web3Forms with `mailto:` fallback
@@ -55,11 +56,13 @@ Without an AI key, the assistant still works in **local mode**: it answers from 
 
 ### AI assistant
 
-- **Endpoint:** `POST /api/assistant` accepts `{ messages: [{ role, content }], locale }` and responds with plain text. With a provider key it streams tokens from `{AI_BASE_URL}/chat/completions`; otherwise — or if the provider fails — it answers locally, and responses are marked with the `X-Assistant-Mode` header (`ai`, `local`, or `fallback`).
+- **Endpoint:** `POST /api/assistant` accepts `{ messages: [{ role, content }], locale, context? }` and responds with plain text. `context` carries the live visitor state — `{ path, section?, focusProject? }` — so the system prompt can resolve "this project" or "this page" to what the visitor is actually viewing. With a provider key it streams tokens from `{AI_BASE_URL}/chat/completions`; otherwise — or if the provider fails — it answers locally, and responses are marked with the `X-Assistant-Mode` header (`ai`, `local`, or `fallback`).
 - **Grounding:** the system prompt is generated at request time from `src/lib/site.ts`, `src/data/projects.ts`, `src/data/projects.ar.ts`, and `src/data/skills.ts`, so edits to the portfolio content flow into the assistant automatically.
+- **Page awareness:** the widget tracks the active route (`usePathname`), the visible home section (IntersectionObserver), hovered/focused project cards, and the project card the visitor paused on while scrolling (`src/lib/assistant-context.ts`). On a case-study page it adds a "Case study: {name}" chip and project-specific quick questions; on the home page it shows a contextual bubble — "Any questions about {name}?" — for the hovered or settled-on project, and sends that project as `focusProject` with the next message.
 - **Tone:** replies are formal and professional; Arabic answers are always written in clear Modern Standard Arabic (no dialect or slang) with no emojis, even when the visitor writes in Egyptian Arabic.
 - **Limits:** last 12 messages / 12k characters of history, 1,500 characters per message, and a best-effort 20 requests/minute per IP.
-- **Widget:** `src/components/ai/PortfolioAssistant.tsx` is mounted in `src/app/layout.tsx`, respects the active locale (RTL/LTR) and `prefers-reduced-motion`, renders internal links and emails in replies as clickable links, and shows a "Local mode" badge when no provider key is configured.
+- **Widget:** `src/components/ai/PortfolioAssistant.tsx` is mounted in `src/app/layout.tsx`, respects the active locale (RTL/LTR) and `prefers-reduced-motion`, renders internal links and emails in replies as clickable links, and shows a "Local mode" badge when no provider key is configured. The launcher's pointer-follow/tilt motion is disabled on coarse pointers and under reduced motion.
+- **Icon credit:** the AI-agent glyph is [Remix Icon](https://remixicon.com)'s `ai-agent-fill` (Apache License 2.0), saved at `public/icons/ai-agent.svg` and masked with CSS (`currentColor`) so it inherits the launcher's palette.
 - **Greeting & voice:** on the first visit of a browser session the assistant opens with a bilingual welcome (spoken automatically when the browser allows it, with a "Play welcome message" button as a fallback) and shows suggested questions. Visitors can talk to it via the microphone button (`SpeechRecognition` / `webkitSpeechRecognition`, `ar-EG` / `en-US`, Chrome/Edge/Safari) and replies are read aloud with `speechSynthesis`; the speaker toggle in the header mutes/unmutes spoken replies. Browsers without voice-input support keep the text chat working and show a short notice when the mic is pressed.
 
 ## Scripts
@@ -87,13 +90,14 @@ src/
     ui/           # Shared primitives (Button, Reveal, Marquee, ...)
     layout/       # Navbar, Footer
   data/           # Site content + project data (EN/AR)
-  lib/            # i18n, GSAP setup, scroll helpers, site config, AI knowledge base
+  lib/            # i18n, GSAP setup, scroll helpers, site config, AI knowledge base, assistant context store
 public/
+  icons/          # AI-agent glyph (Remix Icon, Apache-2.0)
   images/         # Graded portrait, favicons, og-image (generate via make-brand-assets.mjs)
   resume.pdf      # Generated by scripts/make-resume.mjs
 ```
 
-> `public/images/portrait-original.webp` is the untouched source photo; `portrait.webp`, the icons, and `og-image.png` are generated from it by `scripts/make-brand-assets.mjs`.
+> Icon: [Remix Icon](https://remixicon.com) `ai-agent-fill` — Apache License 2.0. `public/images/portrait-original.webp` is the untouched source photo; `portrait.webp`, the icons, and `og-image.png` are generated from it by `scripts/make-brand-assets.mjs`.
 
 ---
 
