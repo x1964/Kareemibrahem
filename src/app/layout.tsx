@@ -84,7 +84,7 @@ export const viewport: Viewport = {
 /** Applies a stored English locale before first paint to avoid an RTL/language flash,
  *  and flags the cinematic intro on a first visit to the home page (skipped for
  *  reduced-motion users and repeat visits in the same tab). */
-const localeInitScript = `(function(){try{var d=document.documentElement;var l=localStorage.getItem("portfolio-locale");if(l==="en"){d.lang="en";d.dir="ltr";d.classList.add("locale-pending");setTimeout(function(){d.classList.remove("locale-pending")},3000)}if(location.pathname==="/"&&!sessionStorage.getItem("ki-intro-seen")&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("intro-pending")}}catch(e){}})();`;
+const localeInitScript = `(function(){try{var d=document.documentElement;var l=localStorage.getItem("portfolio-locale");if(l==="en"){d.lang="en";d.dir="ltr";d.classList.add("locale-pending");setTimeout(function(){d.classList.remove("locale-pending")},3000)}if(location.pathname==="/"&&!sessionStorage.getItem("ki-intro-seen")&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("intro-pending");setTimeout(function(){if(d.classList.contains("intro-pending")){d.classList.remove("intro-pending");d.classList.add("intro-seen")}},4000)}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, MapPin, Sparkles } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
@@ -295,14 +296,13 @@ export function Hero() {
             {/* Actions */}
             <div data-hero-fade className="mt-8 flex flex-wrap items-center gap-2.5 sm:gap-3 lg:mt-9">
               <Magnetic>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash("#work")}
+                <Link
+                  href="/projects"
                   className="group inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3.5 text-sm font-medium text-white shadow-[0_18px_50px_-16px_rgba(20,92,255,0.9)] transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:px-7 lg:py-4"
                 >
                   {t.hero.work}
-                  <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" />
-                </button>
+                  <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
+                </Link>
               </Magnetic>
               <Magnetic>
                 <a

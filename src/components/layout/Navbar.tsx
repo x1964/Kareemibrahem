@@ -1,46 +1,58 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useScroll, motion, AnimatePresence } from "motion/react";
-import { Menu, X, ArrowUpRight, Download } from "lucide-react";
 import { clsx } from "clsx";
-import { navLinks, site, sectionIds } from "@/lib/site";
+import { sectionIds } from "@/lib/site";
 import { scrollToHash } from "@/lib/scroll";
-import { Magnetic } from "@/components/ui/Magnetic";
 import { useLocale } from "@/lib/i18n";
 
 type ActiveSection = (typeof sectionIds)[number] | null;
+
+const dockItems = [
+  { key: "contact", section: "contact", icon: "/assets/nav/chat.webp" },
+  { key: "about", section: "about", icon: "/assets/nav/people.webp" },
+  { key: "journey", section: "journey", icon: "/assets/nav/route.webp" },
+  { key: "work", href: "/projects", icon: "/assets/nav/folder.webp" },
+  { key: "expertise", section: "expertise", icon: "/assets/nav/grid.webp" },
+] as const;
+
+const tooltipCls =
+  "pointer-events-none absolute left-1/2 top-full z-10 mt-3 -translate-x-1/2 translate-y-[-4px] whitespace-nowrap rounded-full border border-white/10 bg-[#0c0e13] px-2.5 py-1 text-[11px] font-medium text-white/90 opacity-0 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.7)] transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100";
 
 export function Navbar() {
   const { locale, t, setLocale } = useLocale();
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [open, setOpen] = useState(false);
+  const isProjectsRoute = pathname === "/projects" || pathname.startsWith("/projects/");
   const [active, setActive] = useState<ActiveSection>(null);
-  const { scrollYProgress } = useScroll();
-  // The home hero and project case-study headers are dark: keep the header in
-  // light-on-dark mode until the page scrolls or the mobile menu opens.
-  const isDarkHeroPage = isHome || pathname.startsWith("/projects/");
-  const onDark = isDarkHeroPage && !scrolled && !open;
+  const [progress, setProgress] = useState(0);
+  const navRef = useRef<HTMLElement>(null);
 
+  // Reading progress for the hairline tucked under the dock icons.
   useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 24);
-      // Hide on scroll down (past the hero), reveal on scroll up.
-      setHidden(!open && y > 480 && y > last);
-      last = y;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [open]);
+    const request = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", request, { passive: true });
+    window.addEventListener("resize", request);
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", request);
+      window.removeEventListener("resize", request);
+    };
+  }, [pathname]);
 
+  // Highlight the section currently crossing the middle of the viewport.
   useEffect(() => {
     if (!isHome) return;
     const observer = new IntersectionObserver(
@@ -51,7 +63,7 @@ export function Navbar() {
           }
         }
       },
-      { rootMargin: "-40% 0px -55% 0px" }
+      { rootMargin: "-42% 0px -52% 0px" }
     );
     for (const id of sectionIds) {
       const el = document.getElementById(id);
@@ -60,198 +72,171 @@ export function Navbar() {
     return () => observer.disconnect();
   }, [isHome]);
 
-  // Lock body scroll while the mobile menu is open.
+  // macOS-Dock style pointer proximity across the floating dock icons.
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
+    const nav = navRef.current;
+    if (!nav) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  function handleNavClick(e: React.MouseEvent<HTMLAnchorElement>, href: string) {
-    setOpen(false);
-    // On the home page, scroll smoothly to the section. On other pages let
-    // Next.js navigate to the home page section first.
+    const items = Array.from(nav.querySelectorAll<HTMLElement>("[data-nav-dock]"));
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const spread = window.innerWidth >= 640 ? 86 : 68;
+      for (const item of items) {
+        const rect = item.getBoundingClientRect();
+        const center = rect.left + rect.width / 2;
+        const dist = Math.abs(event.clientX - center);
+        const proximity = dist >= spread ? 0 : 0.5 * (1 + Math.cos((Math.PI * dist) / spread));
+        item.style.setProperty("--nav-s", (proximity * 0.16).toFixed(3));
+        item.style.setProperty("--nav-y", `${(-proximity * 3).toFixed(2)}px`);
+      }
+    };
+    const reset = () => {
+      for (const item of items) {
+        item.style.removeProperty("--nav-s");
+        item.style.removeProperty("--nav-y");
+      }
+    };
+
+    nav.addEventListener("pointermove", onPointerMove);
+    nav.addEventListener("pointerleave", reset);
+    nav.addEventListener("pointercancel", reset);
+    return () => {
+      nav.removeEventListener("pointermove", onPointerMove);
+      nav.removeEventListener("pointerleave", reset);
+      nav.removeEventListener("pointercancel", reset);
+    };
+  }, []);
+
+  function handleSectionClick(event: React.MouseEvent<HTMLAnchorElement>, hash: string) {
+    // Route links navigate normally. On the home page, hash links smooth-scroll;
+    // from another page Next navigates to `/#section` and SmoothScroll handles it.
     if (!isHome) return;
-    e.preventDefault();
-    // Wait for the menu close transition before scrolling.
-    setTimeout(() => scrollToHash(href), open ? 350 : 0);
+    event.preventDefault();
+    scrollToHash(hash);
   }
 
+  function handleHomeClick(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!isHome) return;
+    event.preventDefault();
+    scrollToHash("#top");
+  }
+
+  const labels = {
+    contact: t.nav.contact,
+    about: t.nav.about,
+    journey: t.nav.journey,
+    work: t.nav.work,
+    expertise: t.nav.expertise,
+  } as const;
+
+  const homeLabel = locale === "ar" ? "الرئيسية" : "Home";
+  const toggleLabel = locale === "ar" ? "Switch to English" : "التبديل إلى العربية";
+
   return (
-    <>
-      <motion.div
-        className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-gradient-to-r from-accent via-[#3b82f6] to-cyan-400 shadow-[0_0_18px_rgba(59,130,246,0.75)]"
-        style={{ scaleX: scrollYProgress }}
-      />
-      <header
-        className={clsx(
-          "fixed inset-x-0 top-0 z-50 transition-[transform,background-color,border-color,color] duration-300",
-          hidden && !open ? "-translate-y-full" : "translate-y-0",
-          scrolled || open
-            ? "border-b border-line bg-white/80 backdrop-blur-xl"
-            : "border-b border-transparent bg-transparent"
-        )}
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-2">
+      <nav
+        ref={navRef}
+        dir="ltr"
+        aria-label={locale === "ar" ? "التنقل الرئيسي" : "Primary"}
+        className="pointer-events-auto relative flex items-center gap-1.5 rounded-b-[22px] bg-black px-2.5 pb-3 pt-2 shadow-[0_22px_55px_-16px_rgba(0,0,0,0.75)] ring-1 ring-white/[0.07] sm:gap-2.5 sm:rounded-b-[28px] sm:px-4 sm:pb-4 sm:pt-3"
       >
-        <nav
-          className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between px-5 sm:px-8 lg:h-[72px] lg:px-12"
-          aria-label="Primary"
+        {/* Language switch */}
+        <button
+          type="button"
+          data-nav-dock
+          onClick={() => setLocale(locale === "en" ? "ar" : "en")}
+          aria-label={toggleLabel}
+          className="nav-dock-item group relative inline-flex size-9 items-center justify-center rounded-[10px] bg-[#1c1e23] font-mono text-[11px] font-bold tracking-[0.04em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-6px_12px_rgba(0,0,0,0.35)] transition-colors hover:bg-[#26292f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:size-[42px] sm:rounded-[12px] sm:text-xs"
         >
+          {locale === "ar" ? "EN" : "AR"}
+          <span dir="auto" className={tooltipCls}>
+            {toggleLabel}
+          </span>
+        </button>
+
+        <ul className="flex items-center gap-1.5 sm:gap-2.5">
+          {dockItems.map((item) => {
+            const isWork = item.key === "work";
+            const href = isWork ? item.href : isHome ? `#${item.section}` : `/#${item.section}`;
+            const label = labels[item.key];
+            const isActive = isWork ? isProjectsRoute : isHome && active === item.section;
+            return (
+              <li key={item.key} className="group relative">
+                <Link
+                  href={href}
+                  data-nav-dock
+                  onClick={
+                    isWork
+                      ? undefined
+                      : (event) => handleSectionClick(event, `#${item.section}`)
+                  }
+                  aria-label={label}
+                  aria-current={isActive ? (isWork ? "page" : "location") : undefined}
+                  className={clsx(
+                    "nav-dock-item relative flex size-9 items-center justify-center rounded-[11px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:size-[42px] sm:rounded-[13px]",
+                    isActive && "drop-shadow-[0_0_10px_rgba(255,255,255,0.28)]"
+                  )}
+                >
+                  <Image
+                    src={item.icon}
+                    alt=""
+                    width={88}
+                    height={88}
+                    sizes="44px"
+                    priority={isWork}
+                    draggable={false}
+                    className="size-full object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.4)]"
+                  />
+                </Link>
+                {isActive && (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute -bottom-[7px] left-1/2 size-1 -translate-x-1/2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] sm:-bottom-[9px]"
+                  />
+                )}
+                <span dir="auto" className={tooltipCls}>
+                  {label}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Brand mark / home */}
+        <div className="group relative">
           <Link
             href={isHome ? "#top" : "/"}
-            onClick={(e) => handleNavClick(e, "#top")}
-            className={clsx(
-              "font-display text-sm font-semibold tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-accent",
-              onDark ? "text-white" : "text-fg"
-            )}
+            data-nav-dock
+            onClick={handleHomeClick}
+            aria-label={homeLabel}
+            className="nav-dock-item flex size-9 items-center justify-center rounded-[11px] text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:size-[42px] sm:rounded-[13px]"
           >
-            {locale === "ar" ? (
-              <>
-                كريم <span className={onDark ? "text-[#7da2ff]" : "text-accent"}>إبراهيم</span>
-              </>
-            ) : (
-              <>
-                KAREEM<span className={onDark ? "text-[#7da2ff]" : "text-accent"}>.</span>IBRAHEM
-              </>
-            )}
+            <svg
+              viewBox="0 0 32 32"
+              aria-hidden="true"
+              className="size-[26px] drop-shadow-[0_2px_5px_rgba(0,0,0,0.45)] sm:size-[30px]"
+              fill="currentColor"
+            >
+              <path d="M5.4 4h6.8v8.8L20.6 4h8.2L17.2 16.5 29.4 28h-8.8l-8.4-9.7V28H5.4Z" />
+            </svg>
           </Link>
+          <span dir="auto" className={tooltipCls}>
+            {homeLabel}
+          </span>
+        </div>
 
-          <ul className="hidden items-center gap-8 lg:flex">
-            {navLinks.map((link, i) => {
-              const labels = [t.nav.work, t.nav.about, t.nav.expertise, t.nav.contact];
-              const isActive = isHome && active === link.href.slice(1);
-              return (
-                <li key={link.href}>
-                  <Link
-                    href={isHome ? link.href : `/${link.href}`}
-                    onClick={(e) => handleNavClick(e, link.href)}
-                    aria-current={isActive ? "true" : undefined}
-                    className={clsx(
-                      "group relative text-sm font-medium transition-colors",
-                      isActive
-                        ? onDark
-                          ? "text-[#9db9ff]"
-                          : "text-accent"
-                        : onDark
-                          ? "text-white/70 hover:text-white"
-                          : "text-fg-2 hover:text-fg"
-                    )}
-                  >
-                    {labels[i]}
-                    <span
-                      className={clsx(
-                        "absolute inset-x-0 -bottom-1 h-0.5 rounded-full transition-all duration-300",
-                        onDark ? "bg-[#9db9ff]" : "bg-accent",
-                        isActive ? "w-full" : "w-0 group-hover:w-full"
-                      )}
-                    />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "en" ? "ar" : "en")}
-              className={clsx(
-                "inline-flex h-10 items-center justify-center rounded-full border px-4 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors",
-                onDark
-                  ? "border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35 hover:text-white"
-                  : "border-line text-fg-2 hover:border-accent hover:text-accent"
-              )}
-              aria-label={locale === "en" ? "Switch to Arabic" : "Switch to English"}
-            >
-              {t.toggle}
-            </button>
-            <Magnetic>
-              <a
-                href={site.cvPath}
-                download="Kareem-Ibrahem-CV.pdf"
-                className="hidden items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-[0_12px_30px_-12px_rgba(20,92,255,0.8)] transition-colors hover:bg-accent-hover sm:inline-flex"
-              >
-                <Download className="size-3.5" aria-hidden="true" />
-                {locale === "ar" ? "تحميل السيرة" : "Download CV"}
-              </a>
-            </Magnetic>
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              aria-label={open ? (locale === "ar" ? "إغلاق القائمة" : "Close menu") : (locale === "ar" ? "فتح القائمة" : "Open menu")}
-              className={clsx(
-                "inline-flex size-10 items-center justify-center rounded-full border transition-colors lg:hidden",
-                onDark
-                  ? "border-white/20 bg-white/[0.04] text-white hover:border-white/45"
-                  : "border-line text-fg hover:border-fg-3"
-              )}
-            >
-              {open ? <X className="size-5" /> : <Menu className="size-5" />}
-            </button>
-          </div>
-        </nav>
-      </header>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-40 flex flex-col justify-between overscroll-contain bg-ink-2 px-6 pb-10 pt-24 lg:hidden"
-          >
-            <nav aria-label="Mobile">
-              <ul className="flex flex-col gap-2">
-                {navLinks.map((link, i) => (
-                  <motion.li
-                    key={link.href}
-                    initial={{ opacity: 0, x: locale === "ar" ? 24 : -24 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.08 + i * 0.06, duration: 0.4 }}
-                  >
-                    <Link
-                      href={isHome ? link.href : `/${link.href}`}
-                      onClick={(e) => handleNavClick(e, link.href)}
-                      className="group flex items-baseline gap-4 py-3"
-                    >
-                      <span className="font-mono text-xs text-accent">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <span className="font-display text-4xl font-medium tracking-tight text-fg transition-colors group-hover:text-accent">
-                        {[t.nav.work, t.nav.about, t.nav.expertise, t.nav.contact][i]}
-                      </span>
-                    </Link>
-                  </motion.li>
-                ))}
-              </ul>
-            </nav>
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.35 }}
-              className="flex flex-col gap-4"
-            >
-              <a
-                href={site.cvPath}
-                download="Kareem-Ibrahem-CV.pdf"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3.5 text-sm font-medium text-white"
-              >
-                <Download className="size-4" aria-hidden="true" />
-                {locale === "ar" ? "تحميل السيرة" : "Download CV"}
-              </a>
-              <a
-                href={`mailto:${site.email}`}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-line px-5 py-3.5 text-sm font-medium text-fg"
-              >
-                {site.email}
-                <ArrowUpRight className="size-4" aria-hidden="true" />
-              </a>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+        {/* Reading progress hairline */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 bottom-[4px] h-[2px] overflow-hidden rounded-full bg-white/10 sm:inset-x-4 sm:bottom-[6px]"
+        >
+          <span
+            className="block h-full rounded-full bg-gradient-to-r from-[#7da2ff] via-white to-[#22d3ee] transition-[width] duration-200 ease-out"
+            style={{ width: `${(progress * 100).toFixed(2)}%` }}
+          />
+        </span>
+      </nav>
+    </header>
   );
 }

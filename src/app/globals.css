@@ -24,6 +24,39 @@
 
 html {
   scroll-behavior: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Lenis smooth-scroll runtime styles */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical],
+.lenis [data-lenis-prevent-horizontal] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Keep the page still while the first-visit intro curtain plays */
+html.intro-pending,
+html.intro-pending body {
+  overflow: hidden;
 }
 
 a,
@@ -165,20 +198,6 @@ html[dir="rtl"] [class*="tracking-"] {
   to {
     transform: rotate(360deg);
   }
-}
-
-/* Infinite marquee — track must contain exactly two copies of the content */
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-marquee {
-  animation: marquee 32s linear infinite;
 }
 
 /* Gentle float for the hero portrait */
@@ -329,12 +348,6 @@ html[dir="rtl"] .footer-wordmark {
     0 0 0 5px rgba(20, 92, 255, 0.14),
     0 0 20px rgba(20, 92, 255, 0.55);
   transform: scale(1.2);
-}
-
-/* Faded edges for the tech marquee */
-.marquee-mask {
-  -webkit-mask-image: linear-gradient(to right, transparent, black 9%, black 91%, transparent);
-  mask-image: linear-gradient(to right, transparent, black 9%, black 91%, transparent);
 }
 
 /* Film grain overlay for a premium, video-like finish */
@@ -488,6 +501,162 @@ html.intro-pending .intro-overlay {
 @keyframes agent-ring-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* ---- Home folder showcase (opaque folders + dock-style hover) ---- */
+/* Items rest inside the folder and pop up on hover like a macOS Dock. The
+   --dock-y / --dock-r / --dock-s values are set per item from pointer
+   proximity in FolderShowcase; CSS adds them to the base hover motion. */
+.folder-dock {
+  transform: translate3d(0, 0, 0) rotate(var(--rest-r, 0deg));
+  transform-origin: 50% 100%;
+  transition: transform 0.55s cubic-bezier(0.22, 1.28, 0.36, 1);
+  transition-delay: var(--dock-delay, 0ms);
+  will-change: transform;
+}
+
+.folder-card:hover .folder-dock,
+.folder-card:focus-visible .folder-dock {
+  transform: translate3d(0, calc(var(--hover-y, 0cqw) + var(--dock-y, 0px)), 0)
+    rotate(calc(var(--hover-r, 0deg) + var(--dock-r, 0deg)))
+    scale(calc(var(--hover-s, 1) + var(--dock-s, 0)));
+}
+
+.folder-sheen {
+  transform: translateX(0) skewX(-16deg);
+  transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.folder-card:hover .folder-sheen,
+.folder-card:focus-visible .folder-sheen {
+  transform: translateX(300%) skewX(-16deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folder-card {
+    transform: none !important;
+  }
+  .folder-dock,
+  .folder-card:hover .folder-dock,
+  .folder-card:focus-visible .folder-dock {
+    transform: translate3d(0, 0, 0) rotate(var(--rest-r, 0deg)) !important;
+    transition: none !important;
+  }
+  .folder-sheen {
+    display: none;
+  }
+}
+
+/* ---- Floating dock navbar (macOS-style icon strip) ---- */
+.nav-dock-item {
+  transform: translate3d(0, var(--nav-y, 0px), 0) scale(calc(1 + var(--nav-s, 0)));
+  transition: transform 0.28s cubic-bezier(0.22, 1.2, 0.36, 1);
+  will-change: transform;
+}
+
+.nav-dock-item:hover,
+.nav-dock-item:focus-visible {
+  transform: translate3d(0, calc(var(--nav-y, 0px) - 2px), 0) scale(calc(1.065 + var(--nav-s, 0)));
+}
+
+/* ---- Showcase: feature columns settle into a vertical service list on scroll ---- */
+.showcase-runway {
+  min-height: 310vh;
+  min-height: 310svh;
+}
+
+.showcase-sticky {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  padding-top: 4.5rem;
+}
+
+.showcase-b {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.feature-icon-img,
+.service-icon-img {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-feature-card]:hover .feature-icon-img {
+  transform: translateY(-6px) scale(1.025) rotate(-1deg);
+}
+
+[data-service-row] h3 {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-service-row]:hover .service-icon-img {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+[data-service-row]:hover h3 {
+  transform: translateX(8px);
+}
+
+@media (max-width: 639px) {
+  .showcase-sticky {
+    padding-top: 3.5rem;
+  }
+  .showcase-runway {
+    min-height: 285svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-dock-item,
+  .nav-dock-item:hover,
+  .nav-dock-item:focus-visible {
+    transform: none !important;
+    transition: none !important;
+  }
+  .feature-icon-img,
+  .service-icon-img,
+  [data-feature-card]:hover .feature-icon-img,
+  [data-service-row]:hover .service-icon-img,
+  [data-service-row]:hover h3 {
+    transform: none !important;
+    transition: none !important;
+  }
+  .showcase-runway {
+    min-height: 0;
+  }
+  .showcase-sticky {
+    position: relative;
+    display: block;
+    height: auto;
+    padding: 5.5rem 0 3.5rem;
+    overflow: visible;
+  }
+  .showcase-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3.5rem;
+    min-height: 0 !important;
+  }
+  .showcase-stage > [data-showcase-a],
+  .showcase-stage > [data-showcase-b] {
+    width: 100%;
+  }
+  .showcase-b {
+    position: static !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+  .showcase-b ol {
+    height: auto;
   }
 }
 

@@ -15,10 +15,10 @@ export const site = {
 } as const;
 
 export const navLinks = [
-  { label: "Work", href: "#work" },
+  { label: "Work", href: "/projects" },
   { label: "About", href: "#about" },
   { label: "Expertise", href: "#expertise" },
   { label: "Contact", href: "#contact" },
 ] as const;
 
-export const sectionIds = ["work", "about", "expertise", "contact"] as const;
+export const sectionIds = ["about", "expertise", "journey", "contact"] as const;

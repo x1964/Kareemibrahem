@@ -6,7 +6,7 @@ import { ScrollTrigger } from "@/lib/gsap";
 export type Locale = "en" | "ar";
 
 type Dictionary = {
-  nav: { work: string; about: string; expertise: string; contact: string };
+  nav: { work: string; about: string; expertise: string; journey: string; contact: string };
   hero: {
     intro: string;
     lines: string[];
@@ -110,12 +110,29 @@ type Dictionary = {
     agentAskAbout: string;
     agentAskCta: string;
     agentDismiss: string;
+    helloBubble: string;
+    helloCta: string;
+  };
+  folders: {
+    aria: string;
+    open: string;
+    tools: { title: string; aria: string };
+    projects: { title: string; subtitle: string; alt: string; peek: string };
+    results: { title: string; subtitle: string; peek: string; aria: string };
+    idea: { title: string; subtitle: string; peek: string; aria: string };
+  };
+  showcase: {
+    aria: string;
+    intro: string;
+    features: { title: string; body: string }[];
+    servicesAria: string;
+    services: { title: string; subtitle: string }[];
   };
   toggle: string;
 };
 
 const en: Dictionary = {
-  nav: { work: "Work", about: "About", expertise: "Expertise", contact: "Contact" },
+  nav: { work: "Work", about: "About", expertise: "Expertise", journey: "Journey", contact: "Contact" },
   hero: {
     intro: "Full-Stack Developer",
     lines: ["I build digital products", "that turn ideas", "into reality."],
@@ -230,12 +247,70 @@ const en: Dictionary = {
     agentAskAbout: "Any questions about {name}?",
     agentAskCta: "Ask me about it",
     agentDismiss: "Dismiss suggestion",
+    helloBubble: "Hi! I'm Kareem's AI assistant — ask me about his work, stack, or how to reach him.",
+    helloCta: "Start a chat",
+  },
+  folders: {
+    aria: "Explore by folder",
+    open: "Open folder",
+    tools: {
+      title: "The tools I build with.",
+      aria: "Explore my technical expertise",
+    },
+    projects: {
+      title: "Projects",
+      subtitle: "Open the folder — see the details.",
+      alt: "Preview of a client project — history learning platform",
+      peek: "Solutions that fit your business",
+    },
+    results: {
+      title: "4 shipped projects",
+      subtitle: "Building trust, project by project.",
+      peek: "Solutions that fit your business",
+      aria: "See the shipped projects",
+    },
+    idea: {
+      title: "Got an idea?",
+      subtitle: "Start your project with me.",
+      peek: "Discover the solutions",
+      aria: "Start your project",
+    },
+  },
+  showcase: {
+    aria: "What I build",
+    intro: "From idea to product.",
+    features: [
+      {
+        title: "Web that fits your idea.",
+        body: "Fast sites and platforms, from first visit to final step. A clear experience with details that make it easier to use.",
+      },
+      {
+        title: "Every part in its place.",
+        body: "Connected, scalable interfaces. We handle the complexity behind the scenes so what is in front stays simple.",
+      },
+      {
+        title: "A feel you can sense.",
+        body: "Apps that bring design, motion, and responsiveness together — making every interaction clear and natural.",
+      },
+      {
+        title: "Ready for what's next.",
+        body: "Systems and automation that connect your work and cut repetition. A structure that grows with your needs.",
+      },
+    ],
+    servicesAria: "Services",
+    services: [
+      { title: "Web", subtitle: "Web development" },
+      { title: "Automation", subtitle: "Workflow automation" },
+      { title: "High performance", subtitle: "Speed & performance" },
+      { title: "Build", subtitle: "Solution architecture" },
+      { title: "AI", subtitle: "Artificial intelligence" },
+    ],
   },
   toggle: "العربية",
 };
 
 const ar: Dictionary = {
-  nav: { work: "الأعمال", about: "نبذة", expertise: "مهاراتي", contact: "تواصل" },
+  nav: { work: "الأعمال", about: "نبذة", expertise: "مهاراتي", journey: "الرحلة", contact: "تواصل" },
   hero: {
     intro: "مطور واجهات خلفية وأمامية",
     lines: ["أبني منتجات رقمية", "تحوّل الأفكار", "إلى واقع."],
@@ -350,6 +425,64 @@ const ar: Dictionary = {
     agentAskAbout: "هل لديك سؤال عن {name}؟",
     agentAskCta: "اسألني عنه",
     agentDismiss: "إخفاء الاقتراح",
+    helloBubble: "أهلاً! أنا مساعد كريم الذكي — اسألني عن أعماله أو مهاراته أو طريقة التواصل معه.",
+    helloCta: "ابدأ المحادثة",
+  },
+  folders: {
+    aria: "استكشف حسب المجلد",
+    open: "افتح المجلد",
+    tools: {
+      title: "الأدوات اللي بنبني بيها.",
+      aria: "استكشف مهاراتي التقنية",
+    },
+    projects: {
+      title: "المشاريع",
+      subtitle: "افتح الفولدر، شوف التفاصيل.",
+      alt: "لمحة من مشروع عميل — منصة تعليمية",
+      peek: "حلول تناسب أعمالك",
+    },
+    results: {
+      title: "٤ مشاريع منشورة",
+      subtitle: "نبني الثقة، مشروعاً بمشروع.",
+      peek: "حلول تناسب أعمالك",
+      aria: "استعرض المشاريع المنشورة",
+    },
+    idea: {
+      title: "عندك فكرة؟",
+      subtitle: "ابدأ مشروعك معنا.",
+      peek: "اكتشف الحلول",
+      aria: "ابدأ مشروعك",
+    },
+  },
+  showcase: {
+    aria: "إيه اللي ببنيه",
+    intro: "من الفكرة إلى المنتج.",
+    features: [
+      {
+        title: "ويب بيلق فكرتك.",
+        body: "مواقع ومنصات سريعة، من أول زيارة لآخر خطوة. تجربة واضحة، وتفاصيل تخلي الاستخدام أسهل.",
+      },
+      {
+        title: "كل جزء في مكانه.",
+        body: "واجهات مترابطة وقابلة للتطوير. نرتّب التعقيد خلف الكواليس، عشان اللي قدّامك يبقى بسيط.",
+      },
+      {
+        title: "تجربة تتحسّ.",
+        body: "تطبيقات تجمع التصميم والحركة والاستجابة، وتخلّي كل تفاعل مفهوم وطبيعي.",
+      },
+      {
+        title: "جاهز للي جاي.",
+        body: "أنظمة وأتمتة تربط شغلك وتخفّف التكرار. بنية تقدر تتطوّر مع احتياجك.",
+      },
+    ],
+    servicesAria: "الخدمات",
+    services: [
+      { title: "ويب", subtitle: "تطوير الويب" },
+      { title: "أوتوميشن", subtitle: "الأتمتة" },
+      { title: "هاي بيرفورمانس", subtitle: "الأداء العالي" },
+      { title: "بيلد", subtitle: "بناء الحلول" },
+      { title: "إيه آي", subtitle: "الذكاء الاصطناعي" },
+    ],
   },
   toggle: "English",
 };
@@ -402,10 +535,15 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     }
 
     // Locale swap changes fonts, direction, and layout — reveal the page and
-    // recalculate scroll-trigger positions once rendering settles.
+    // recalculate scroll limits and scroll-trigger positions once rendering settles.
     const raf = requestAnimationFrame(() => {
       root.classList.remove("locale-pending");
-      document.fonts?.ready.then(() => ScrollTrigger.refresh());
+      window.__lenis?.resize();
+      ScrollTrigger.refresh();
+      document.fonts?.ready.then(() => {
+        window.__lenis?.resize();
+        ScrollTrigger.refresh();
+      });
     });
     return () => cancelAnimationFrame(raf);
   }, [locale]);

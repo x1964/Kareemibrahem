@@ -126,7 +126,7 @@ export function Footer() {
             <ul className="mt-6 space-y-3.5">
               {navLinks.map((link, i) => (
                 <li key={link.href}>
-                  <Link href={`/${link.href}`} className={footerLinkCls}>
+                  <Link href={link.href.startsWith("/") ? link.href : `/${link.href}`} className={footerLinkCls}>
                     {[t.nav.work, t.nav.about, t.nav.expertise, t.nav.contact][i]}
                   </Link>
                 </li>

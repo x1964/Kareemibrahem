@@ -63,7 +63,7 @@ export function ProjectArticle({
         <Container className="relative">
           <Reveal>
             <Link
-              href="/#work"
+              href="/projects"
               className="group inline-flex items-center gap-2 text-sm font-medium text-white/60 transition-colors hover:text-white"
             >
               <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />

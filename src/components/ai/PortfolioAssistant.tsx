@@ -70,7 +70,7 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 }
 
 const SPEECH_PATH_RE =
-  /\/(?:projects\/[a-z0-9-]+|resume\.pdf|start|#(?:work|about|expertise|journey|contact))/gi;
+  /\/(?:projects(?:\/[a-z0-9-]+)?|resume\.pdf|start|#(?:work|about|expertise|journey|contact))/gi;
 const SPEECH_EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu;
 
 /** Turns a reply into clean spoken text: no markdown, links, paths, or emoji. */
@@ -102,7 +102,7 @@ const LINK_CLASS =
   "font-medium text-[#9db9ff] underline decoration-[#9db9ff]/35 underline-offset-2 transition-colors hover:text-white break-words";
 
 const TOKEN_RE =
-  /(\*\*[^*\n]+\*\*|https?:\/\/[^\s)]+|\/(?:projects\/[a-z0-9-]+|resume\.pdf|start|#(?:work|about|expertise|journey|contact))|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/gi;
+  /(\*\*[^*\n]+\*\*|https?:\/\/[^\s)]+|\/(?:projects(?:\/[a-z0-9-]+)?|resume\.pdf|start|#(?:work|about|expertise|journey|contact))|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/gi;
 
 /** Lightweight renderer for assistant replies: **bold**, links, paths, and emails. */
 function FormattedText({ text, onNavigate }: { text: string; onNavigate: () => void }) {
@@ -227,6 +227,7 @@ export function PortfolioAssistant() {
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [hoverBubbleSlug, setHoverBubbleSlug] = useState<string | null>(null);
   const [dismissedBubbleSlug, setDismissedBubbleSlug] = useState<string | null>(null);
+  const [helloOpen, setHelloOpen] = useState(false);
 
   const pathname = usePathname();
   const liveContext = useSyncExternalStore(
@@ -264,6 +265,9 @@ export function PortfolioAssistant() {
     bubbleCandidateSlug && bubbleCandidateSlug !== dismissedBubbleSlug
       ? projects.find((p) => p.slug === bubbleCandidateSlug) ?? null
       : null;
+
+  // The quiet first-visit hello only shows while nothing else is competing for attention.
+  const showHello = helloOpen && !open && !activeBubbleProject;
 
   const agentState = open
     ? "open"
@@ -346,7 +350,7 @@ export function PortfolioAssistant() {
     messagesRef.current = messages;
   }, [messages]);
 
-  // Focus the input when the panel opens (skip when it auto-opens for the welcome); Escape closes it.
+  // Focus the input when the visitor opens the panel themselves; Escape closes it.
   useEffect(() => {
     if (!open) return;
     const shouldFocus = !autoOpenRef.current;
@@ -389,7 +393,9 @@ export function PortfolioAssistant() {
     []
   );
 
-  // Greet visitors once per browser session and auto-open the assistant (welcome is also spoken).
+  // Greet first-time visitors once per session with a quiet, dismissible
+  // invitation beside the launcher. Nothing opens or speaks on its own, so a
+  // phone visit is never interrupted by an unexpected panel or voice.
   useEffect(() => {
     let greeted = false;
     try {
@@ -401,6 +407,7 @@ export function PortfolioAssistant() {
 
     let timer: number | null = null;
     let fallback: number | null = null;
+    let hideTimer: number | null = null;
     let introListener: (() => void) | null = null;
 
     const schedule = () => {
@@ -412,13 +419,10 @@ export function PortfolioAssistant() {
           // Ignore storage failures (private mode).
         }
         if (openRef.current || messagesRef.current.length > 0) return;
-        autoOpenRef.current = true;
-        setOpen(true);
-        setMessages([
-          { id: "welcome", role: "assistant", content: t.assistant.welcome, welcome: true },
-        ]);
-        if (voiceRepliesRef.current) speak(t.assistant.welcome);
-      }, 1000);
+        setHelloOpen(true);
+        // If it goes unnoticed it quietly steps aside instead of lingering.
+        hideTimer = window.setTimeout(() => setHelloOpen(false), 16000);
+      }, 1200);
     };
 
     if (document.documentElement.classList.contains("intro-pending")) {
@@ -436,9 +440,10 @@ export function PortfolioAssistant() {
     return () => {
       if (timer !== null) window.clearTimeout(timer);
       if (fallback !== null) window.clearTimeout(fallback);
+      if (hideTimer !== null) window.clearTimeout(hideTimer);
       if (introListener) window.removeEventListener("kareem:intro-done", introListener);
     };
-  }, [speak, t]);
+  }, []);
 
   // Keep the latest message in view.
   useEffect(() => {
@@ -909,6 +914,66 @@ export function PortfolioAssistant() {
     <>
       {/* AI agent launcher + contextual project bubble */}
       <div className="fixed bottom-5 end-5 z-[65] flex flex-col items-end gap-3 sm:bottom-6 sm:end-6">
+        {/* First-visit hello: quiet, dismissible, never auto-opens or speaks */}
+        <AnimatePresence>
+          {showHello && (
+            <motion.div
+              key="assistant-hello"
+              initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: reduceMotion ? 0.1 : 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-[min(80vw,280px)]"
+            >
+              <div className="relative overflow-hidden rounded-2xl border border-white/12 bg-[#0b1426]/95 p-3.5 pe-8 text-white shadow-[0_26px_70px_-24px_rgba(0,0,0,0.85),0_0_0_1px_rgba(20,92,255,0.14)] backdrop-blur-xl">
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_80%_at_100%_0%,rgba(20,92,255,0.34),transparent_65%)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHelloOpen(false);
+                    autoOpenRef.current = true;
+                    if (messages.length === 0) {
+                      setMessages([
+                        {
+                          id: nextId(),
+                          role: "assistant",
+                          content: t.assistant.welcome,
+                          welcome: true,
+                        },
+                      ]);
+                    }
+                    setOpen(true);
+                  }}
+                  className="relative flex w-full flex-col items-start text-start"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#9db9ff]">
+                    <AgentGlyph className="size-3.5" />
+                    {t.assistant.title}
+                  </span>
+                  <span dir="auto" className="mt-1 block text-sm leading-snug text-white/90">
+                    {t.assistant.helloBubble}
+                  </span>
+                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#9db9ff]">
+                    {t.assistant.helloCta}
+                    <ArrowUpRight className="size-3 rtl:-scale-x-100" aria-hidden="true" />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHelloOpen(false)}
+                  aria-label={t.assistant.agentDismiss}
+                  className="absolute end-2 top-2 inline-flex size-6 items-center justify-center rounded-full text-white/40 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <AnimatePresence>
           {activeBubbleProject && (
             <motion.div
@@ -963,7 +1028,10 @@ export function PortfolioAssistant() {
         <button
           ref={launcherRef}
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setHelloOpen(false);
+            setOpen((v) => !v);
+          }}
           aria-expanded={open}
           aria-controls="portfolio-assistant-panel"
           aria-label={open ? t.assistant.close : t.assistant.openLabel}
