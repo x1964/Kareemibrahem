@@ -1270,6 +1270,32 @@ html.intro-pending .intro-overlay {
   visibility: hidden;
 }
 
+.process-call-dot {
+  will-change: transform, opacity;
+}
+
+.ringing-phone-arc {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: phone-ring 1.7s ease-in-out infinite;
+}
+
+@keyframes phone-ring {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.86);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  60% {
+    opacity: 0.6;
+    transform: scale(0.97);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .process-runway {
     height: auto;
@@ -1296,5 +1322,9 @@ html.intro-pending .intro-overlay {
   }
   .process-mark {
     display: none !important;
+  }
+  .ringing-phone-arc {
+    animation: none !important;
+    opacity: 0.85;
   }
 }

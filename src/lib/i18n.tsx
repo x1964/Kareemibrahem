@@ -46,7 +46,10 @@ type Dictionary = {
     how: string;
     why: [string, string];
     mark: string;
+    /** First CTA line split in two around the phone icon. */
     call: [string, string];
+    /** Second CTA line, rendered as outlined text so its dots can land on scroll. */
+    callSub: string;
     callAria: string;
   };
   journey: {
@@ -218,7 +221,8 @@ const en: Dictionary = {
     how: "How?",
     why: ["Why waste", "time"],
     mark: "?",
-    call: ["Call me now", "and let's dot the i's."],
+    call: ["Call me", "now"],
+    callSub: "and let's dot the i's.",
     callAria: "Call me now — jump to the contact section",
   },
   journey: {
@@ -433,7 +437,8 @@ const ar: Dictionary = {
     how: "إزاي؟",
     why: ["ليه نضيع", "وقت"],
     mark: "؟",
-    call: ["كلمني دلوقتي", "ونحط النقط عالحروف."],
+    call: ["كلمني", "دلوقتي"],
+    callSub: "ونحط النقط عالحروف.",
     callAria: "كلمني دلوقتي — انتقل إلى قسم التواصل",
   },
   journey: {

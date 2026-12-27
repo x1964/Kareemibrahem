@@ -43,11 +43,11 @@ const allSkills = skillCategories.flatMap((category) => category.items);
 // they fan up out of the pocket like a macOS Dock.
 const fanIcons = [
   { src: "/assets/folders/glossy-github.webp", r: -12, lift: 5.6, top: 12.0 },
-  { src: "/assets/folders/glossy-figma.webp", r: -8, lift: 5.15, top: 11.2 },
+  { src: "/assets/folders/glossy-figma.jpeg", r: -8, lift: 5.15, top: 11.2 },
   { src: "/assets/folders/glossy-nextjs.webp", r: -4, lift: 4.75, top: 10.6 },
   { src: "/assets/folders/glossy-react.webp", r: 1, lift: 4.75, top: 10.6 },
-  { src: "/assets/folders/glossy-flutter.webp", r: 6, lift: 5.15, top: 11.2 },
-  { src: "/assets/folders/glossy-cloudflare.webp", r: 11, lift: 5.8, top: 12.0 },
+  { src: "/assets/folders/glossy-flutter.png", r: 6, lift: 5.15, top: 11.2 },
+  { src: "/assets/folders/glossy-cloudflare.png", r: 11, lift: 5.8, top: 12.0 },
 ] as const;
 
 type DockMotionInput = {

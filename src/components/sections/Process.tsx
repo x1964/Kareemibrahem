@@ -3,9 +3,10 @@
 import { useRef, type CSSProperties, type MouseEvent } from "react";
 import Image from "next/image";
 import { useGSAP } from "@gsap/react";
-import { ArrowDown } from "lucide-react";
 import { clsx } from "clsx";
 import { Container } from "@/components/ui/Container";
+import { RingingPhone } from "@/components/ui/RingingPhone";
+import { CALL_LINE_SHAPES } from "@/data/call-lines";
 import { gsap } from "@/lib/gsap";
 import { scrollToHash } from "@/lib/scroll";
 import { useLocale } from "@/lib/i18n";
@@ -21,7 +22,7 @@ const floatingIcons = [
     drift: 0.7,
   },
   {
-    src: "/assets/folders/glossy-figma.webp",
+    src: "/assets/folders/glossy-figma.jpeg",
     className: "right-[6%] top-[12%] w-10 sm:right-[9%] sm:top-[15%] sm:w-16",
     rot: 12,
     drift: -0.75,
@@ -39,13 +40,13 @@ const floatingIcons = [
     drift: -0.85,
   },
   {
-    src: "/assets/folders/glossy-flutter.webp",
+    src: "/assets/folders/glossy-flutter.png",
     className: "hidden left-[34%] top-[9%] w-11 sm:block",
     rot: 6,
     drift: -0.5,
   },
   {
-    src: "/assets/folders/glossy-cloudflare.webp",
+    src: "/assets/folders/glossy-cloudflare.png",
     className: "hidden right-[31%] bottom-[9%] w-11 sm:block",
     rot: -12,
     drift: 0.55,
@@ -80,6 +81,7 @@ export function Process() {
   const ref = useRef<HTMLElement>(null);
   const isAr = locale === "ar";
   const dir = isAr ? "rtl" : "ltr";
+  const callShape = CALL_LINE_SHAPES[isAr ? "ar" : "en"];
 
   useGSAP(
     () => {
@@ -98,6 +100,7 @@ export function Process() {
       const whyLines = gsap.utils.toArray<HTMLElement>("[data-proc-why-line]", root);
       const marks = gsap.utils.toArray<HTMLElement>("[data-proc-mark]", root);
       const callLines = gsap.utils.toArray<HTMLElement>("[data-proc-call-line]", root);
+      const callDots = gsap.utils.toArray<SVGPathElement>("[data-proc-call-dot]", root);
       const floats = gsap.utils.toArray<HTMLElement>("[data-proc-float]", root);
       const floatInners = gsap.utils.toArray<HTMLElement>("[data-proc-float-inner]", root);
 
@@ -123,13 +126,24 @@ export function Process() {
       });
       gsap.set(glows, { opacity: 0.55, scale: 0.72 });
       gsap.set(whyLines, { yPercent: 115 });
-      gsap.set(callLines, { yPercent: 116 });
+      gsap.set(callLines, { yPercent: 116, autoAlpha: 0 });
       gsap.set(floatInners, {
         scale: 0.3,
         autoAlpha: 0,
         rotate: (i: number) => (i % 2 === 0 ? -20 : 20),
       });
       gsap.set(marks, { width: 0, autoAlpha: 0 });
+      // Letter dots start lifted high above the line, then drop onto the
+      // letters one by one while the reader scrolls through the CTA.
+      callDots.forEach((dot, i) => {
+        gsap.set(dot, {
+          x: (i % 2 === 0 ? -1 : 1) * callShape.width * 0.034,
+          y: -callShape.height * 0.8,
+          scale: 0.1,
+          rotate: i % 2 === 0 ? -140 : 140,
+          autoAlpha: 0,
+        });
+      });
 
       // 1 — Dark stage: W tile with "what will we do?" and H tile with "how?".
       // Scene 1 is already readable at progress 0 so the section never enters blank.
@@ -169,24 +183,41 @@ export function Process() {
         .to(callScene, { autoAlpha: 1, duration: 0.01 }, 4.32)
         .to(
           callLines,
-          { yPercent: 0, duration: 0.56, stagger: 0.1, ease: "power4.out" },
+          { yPercent: 0, autoAlpha: 1, duration: 0.56, stagger: 0.1, ease: "power4.out" },
           4.38
         )
         .to(
           floatInners,
           { scale: 1, autoAlpha: 1, rotate: 0, duration: 0.5, stagger: 0.07, ease: "back.out(1.7)" },
           4.45
-        )
-        .to(
-          floats,
+        );
+
+      // Dots (nuqat / i-tittles / full stops) land on the letters in reading order.
+      callDots.forEach((dot, i) => {
+        tl.to(
+          dot,
           {
-            y: (i: number, el: Element) => Number((el as HTMLElement).dataset.drift ?? 0) * -70,
-            duration: 3.1,
-            ease: "none",
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotate: 0,
+            autoAlpha: 1,
+            duration: 0.6,
+            ease: "back.out(1.9)",
           },
-          5.0
-        )
-        .to({}, { duration: 0.1 }, 8.1);
+          5.12 + i * 0.22
+        );
+      });
+
+      tl.to(
+        floats,
+        {
+          y: (i: number, el: Element) => Number((el as HTMLElement).dataset.drift ?? 0) * -70,
+          duration: 3.1,
+          ease: "none",
+        },
+        5.0
+      ).to({}, { duration: 0.1 }, 8.1);
     },
     { scope: ref, dependencies: [locale] }
   );
@@ -387,29 +418,42 @@ export function Process() {
                     href="#contact"
                     onClick={handleContactClick}
                     aria-label={t.process.callAria}
-                    className="group pointer-events-auto inline-flex items-center justify-center gap-[0.16em] font-display text-[clamp(2.4rem,8vw,6.8rem)] font-bold leading-[1.14] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.3]"
+                    className="group pointer-events-auto inline-flex items-center justify-center font-display text-[clamp(2.4rem,8vw,6.8rem)] font-bold leading-[1.14] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.3]"
                   >
-                    <span className="relative">
-                      {t.process.call[0]}
+                    <span className="relative inline-flex items-center gap-[0.12em]">
+                      <span>{t.process.call[0]}</span>
+                      <RingingPhone className="h-[0.72em] w-auto shrink-0 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" />
+                      <span>{t.process.call[1]}</span>
                       <span
                         aria-hidden="true"
                         className="absolute inset-x-0 -bottom-[0.08em] h-[0.07em] origin-center scale-x-100 rounded-full bg-[#145cff] opacity-35 transition-all duration-500 group-hover:scale-x-100 group-hover:opacity-100 group-focus-visible:opacity-100"
                       />
                     </span>
-                    <ArrowDown
-                      aria-hidden="true"
-                      strokeWidth={2.2}
-                      className="size-[0.46em] shrink-0 text-[#145cff] transition-transform duration-500 group-hover:translate-y-[0.12em]"
-                    />
                   </a>
                 </span>
               </span>
-              <span className="mt-2 block overflow-hidden pb-[0.14em] sm:mt-3">
-                <span
-                  data-proc-call-line
-                  className="block font-display text-[clamp(1.7rem,6.2vw,5.4rem)] font-bold leading-[1.18] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.34]"
-                >
-                  {t.process.call[1]}
+              <span className="mt-2 block w-full text-[clamp(1.7rem,6.2vw,5.4rem)] leading-[1.18] sm:mt-3">
+                <span data-proc-call-line className="block">
+                  <span className="sr-only">{t.process.callSub}</span>
+                  <svg
+                    viewBox={`0 0 ${callShape.width} ${callShape.height}`}
+                    aria-hidden="true"
+                    focusable="false"
+                    className="mx-auto block h-auto max-w-full overflow-visible text-[#0b1220]"
+                    style={{ width: `${callShape.width / callShape.upem}em` }}
+                  >
+                    <path d={callShape.base} fill="currentColor" fillRule="nonzero" />
+                    {callShape.dots.map((dot, i) => (
+                      <g key={i} transform={`translate(${dot.cx} ${dot.cy})`}>
+                        <path
+                          data-proc-call-dot
+                          d={dot.d}
+                          fill="currentColor"
+                          className="process-call-dot"
+                        />
+                      </g>
+                    ))}
+                  </svg>
                 </span>
               </span>
             </div>
