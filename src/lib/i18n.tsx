@@ -82,12 +82,12 @@ type Dictionary = {
     send: string;
     sending: string;
     sent: string;
-    mailto: string;
     required: string;
     invalidEmail: string;
     failed: string;
+    rateLimited: string;
     delivered: string;
-    fallback: string;
+    directEmail: string;
   };
   project: {
     back: string;
@@ -238,10 +238,10 @@ const en: Dictionary = {
   form: {
     name: "Your name", namePlaceholder: "What should I call you?", email: "Email", message: "Tell me about your idea",
     messagePlaceholder: "A website, an app, or an idea nobody has built yet…", send: "Let's talk",
-    sending: "Sending…", sent: "Message sent — I'll reply soon.", mailto: "Your email app will open with your message ready to send.",
+    sending: "Sending…", sent: "Message sent — I'll reply soon.",
     required: "Please fill in all fields.", invalidEmail: "Please enter a valid email address.",
-    failed: "Something went wrong. Please email me directly instead.", delivered: "Your message goes straight to my inbox.",
-    fallback: "This opens your email app with your message ready to send.",
+    failed: "Something went wrong. Please try again.", rateLimited: "Too many messages in a short time — please wait a minute and try again.",
+    delivered: "Your message goes straight to my inbox.", directEmail: "Email me directly",
   },
   project: {
     back: "All work",
@@ -443,10 +443,10 @@ const ar: Dictionary = {
   form: {
     name: "اسمك", namePlaceholder: "أناديك يابيه؟", email: "الإيميل", message: "احكيلي عن فكرتك",
     messagePlaceholder: "موقع، تطبيق، أو فكرة لسه محدش عملها...", send: "يلا نتكلم",
-    sending: "جارٍ الإرسال…", sent: "تم إرسال الرسالة — هرد عليك قريبًا.", mailto: "هيفتح تطبيق الإيميل برسالتك جاهزة للإرسال.",
+    sending: "جارٍ الإرسال…", sent: "تم إرسال الرسالة — هرد عليك قريبًا.",
     required: "يرجى تعبئة جميع الحقول.", invalidEmail: "يرجى إدخال بريد إلكتروني صحيح.",
-    failed: "حدث خطأ ما. يرجى مراسلتي عبر البريد مباشرة.", delivered: "رسالتك هتوصلني على طول.",
-    fallback: "هيفتح تطبيق الإيميل برسالتك جاهزة للإرسال.",
+    failed: "حدث خطأ ما — جرّب تاني.", rateLimited: "بعثت رسائل كتير في وقت قصير — استنى دقيقة وجرّب تاني.",
+    delivered: "رسالتك هتوصلني على طول.", directEmail: "راسلني على الإيميل مباشرة",
   },
   project: {
     back: "كل الأعمال",

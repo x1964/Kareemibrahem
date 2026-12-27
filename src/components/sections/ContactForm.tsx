@@ -1,67 +1,69 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, Check, Loader2, MailWarning } from "lucide-react";
+import { ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { site } from "@/lib/site";
+import { submitContact } from "@/lib/contact";
 import { useLocale } from "@/lib/i18n";
 
-type Status = "idle" | "sending" | "success" | "error" | "mailto";
+type Status = "idle" | "sending" | "success" | "error";
 
-export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: boolean }) {
-  const { t } = useLocale();
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function ContactForm() {
+  const { locale, t } = useLocale();
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const [canMailto, setCanMailto] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (status === "sending") return;
+
     const form = e.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") || "").trim();
     const email = String(data.get("email") || "").trim();
     const message = String(data.get("message") || "").trim();
+    const website = String(data.get("website") || "");
 
     if (!name || !email || !message) {
       setStatus("error");
       setError(t.form.required);
+      setCanMailto(false);
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!EMAIL_RE.test(email)) {
       setStatus("error");
       setError(t.form.invalidEmail);
-      return;
-    }
-
-    if (!emailServiceEnabled) {
-      // Fallback: open the visitor's mail client with a prefilled message.
-      const subject = encodeURIComponent(`Portfolio inquiry from ${name}`);
-      const body = encodeURIComponent(`${message}\n\n— ${name} (${email})`);
-      window.location.href = `mailto:${site.email}?subject=${subject}&body=${body}`;
-      setStatus("mailto");
+      setCanMailto(false);
       return;
     }
 
     setStatus("sending");
     setError("");
-    try {
-      const formData = new FormData();
-      formData.append("access_key", process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ?? "");
-      formData.append("subject", `Portfolio inquiry from ${name}`);
-      formData.append("from_name", name);
-      formData.append("email", email);
-      formData.append("message", message);
+    setCanMailto(false);
 
-      const res = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formData,
-      });
-      const data = (await res.json().catch(() => null)) as { success?: boolean } | null;
-      if (!res.ok || !data?.success) throw new Error("Request failed");
+    const result = await submitContact({
+      name,
+      email,
+      message,
+      website,
+      subject:
+        locale === "ar"
+          ? `رسالة جديدة من ${name} — الموقع الشخصي`
+          : `New message from ${name} — Portfolio`,
+    });
+
+    if (result.ok) {
       form.reset();
       setStatus("success");
-    } catch {
-      setStatus("error");
-      setError(t.form.failed);
+      return;
     }
+
+    setStatus("error");
+    setCanMailto(true);
+    setError(result.code === "rate_limited" ? t.form.rateLimited : t.form.failed);
   }
 
   return (
@@ -113,6 +115,18 @@ export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: bool
         />
       </div>
 
+      {/* Honeypot field for bots — hidden from real visitors and screen readers. */}
+      <div className="contact-hp" aria-hidden="true">
+        <label htmlFor="contact-website">Website</label>
+        <input
+          id="contact-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
+
       <button type="submit" disabled={status === "sending"} className="contact-submit">
         <span className="contact-submit-label">
           {status === "sending" ? (
@@ -130,20 +144,20 @@ export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: bool
             {t.form.sent}
           </span>
         ) : null}
-        {status === "mailto" ? (
-          <span className="contact-note-mailto" role="status">
-            <MailWarning aria-hidden="true" />
-            {t.form.mailto}
-          </span>
-        ) : null}
         {status === "error" ? (
           <span className="contact-note-error" role="alert">
             {error}
+            {canMailto ? (
+              <>
+                {" "}
+                <a href={`mailto:${site.email}`} className="contact-note-link">
+                  {t.form.directEmail}
+                </a>
+              </>
+            ) : null}
           </span>
         ) : null}
-        {status === "idle" ? (
-          <span>{emailServiceEnabled ? t.form.delivered : t.form.fallback}</span>
-        ) : null}
+        {status === "idle" ? <span>{t.form.delivered}</span> : null}
       </div>
     </form>
   );

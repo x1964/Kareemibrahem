@@ -19,7 +19,6 @@ import { gsap } from "@/lib/gsap";
 export function Contact() {
   const { locale, t } = useLocale();
   const ref = useRef<HTMLElement>(null);
-  const emailServiceEnabled = Boolean(process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY);
 
   useGSAP(
     () => {
@@ -161,7 +160,7 @@ export function Contact() {
 
           {/* Underline form — left side in RTL, right side in LTR */}
           <div data-contact-fade data-contact-rise className="contact-form-col">
-            <ContactForm emailServiceEnabled={emailServiceEnabled} />
+            <ContactForm />
           </div>
         </div>
       </div>

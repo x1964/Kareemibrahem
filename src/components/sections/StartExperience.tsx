@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Loader2, Send } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
-import { site } from "@/lib/site";
 import { useLocale } from "@/lib/i18n";
+import { submitContact } from "@/lib/contact";
 import { clsx } from "clsx";
 
 type Option = { value: string; en: string; ar: string };
@@ -75,7 +75,6 @@ export function StartExperience() {
   const [values, setValues] = useState<FormValues>(emptyValues);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
-  const emailServiceEnabled = Boolean(process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY);
   const labelCls = isAr ? "text-sm font-medium" : "font-mono text-[10px] uppercase tracking-[0.25em]";
   const BackArrow = isAr ? ArrowRight : ArrowLeft;
   const NextArrow = isAr ? ArrowLeft : ArrowRight;
@@ -126,7 +125,7 @@ export function StartExperience() {
     ];
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (status === "sending") return;
 
@@ -151,38 +150,19 @@ export function StartExperience() {
 
     const message = lines.join("\n");
 
-    if (!emailServiceEnabled) {
-      const subject = encodeURIComponent(
-        `${isAr ? "طلب مشروع" : "Project inquiry"} — ${values.name}`
-      );
-      const body = encodeURIComponent(message);
-      window.location.href = `mailto:${site.email}?subject=${subject}&body=${body}`;
+    setStatus("sending");
+    const result = await submitContact({
+      name: values.name.trim(),
+      email: values.email.trim(),
+      message,
+      website: String(new FormData(e.currentTarget).get("website") || ""),
+      subject: `${isAr ? "طلب مشروع" : "Project inquiry"} — ${values.name}`,
+    });
+    if (result.ok) {
       setStatus("success");
       return;
     }
-
-    const formData = new FormData();
-    formData.append("access_key", process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ?? "");
-    formData.append(
-      "subject",
-      `${isAr ? "طلب مشروع" : "Project inquiry"} — ${values.name}`
-    );
-    formData.append("from_name", values.name);
-    formData.append("email", values.email);
-    formData.append("message", message);
-
-    setStatus("sending");
-    try {
-      const res = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formData,
-      });
-      const data = (await res.json().catch(() => null)) as { success?: boolean } | null;
-      if (!res.ok || !data?.success) throw new Error("Request failed");
-      setStatus("success");
-    } catch {
-      setStatus("error");
-    }
+    setStatus("error");
   }
 
   const inputCls =
@@ -245,6 +225,16 @@ export function StartExperience() {
               onSubmit={onSubmit}
               className="rounded-3xl border border-line bg-surface p-6 shadow-[0_30px_80px_-40px_rgba(12,18,34,0.2)] sm:p-10"
             >
+              <div className="contact-hp" aria-hidden="true">
+                <label htmlFor="start-website">Website</label>
+                <input
+                  id="start-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
               {status === "success" ? (
                 <div className="flex flex-col items-center py-10 text-center">
                   <span className="inline-flex size-14 items-center justify-center rounded-full bg-accent/10 text-accent">
@@ -255,12 +245,8 @@ export function StartExperience() {
                   </h2>
                   <p className="mt-3 max-w-sm text-sm leading-relaxed text-fg-2">
                     {isAr
-                      ? emailServiceEnabled
-                        ? "هراجع التفاصيل وأرد عليك في أقرب وقت."
-                        : "فتح تطبيق البريد عندك — ابعت الرسالة وهرجعلك."
-                      : emailServiceEnabled
-                        ? "I'll review the details and get back to you shortly."
-                        : "Your email client should open — send it and I'll reply."}
+                      ? "هراجع التفاصيل وأرد عليك في أقرب وقت."
+                      : "I'll review the details and get back to you shortly."}
                   </p>
                   <button
                     type="button"

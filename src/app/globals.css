@@ -1745,6 +1745,30 @@ html[dir="rtl"] .contact-ui .contact-submit-arrow {
   font-weight: 600;
 }
 
+.contact-note-link {
+  color: #111111;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color 0.2s ease;
+}
+
+.contact-note-link:hover {
+  color: #15803d;
+}
+
+/* Off-screen honeypot field — invisible to visitors, tempting to bots. */
+.contact-hp {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 @media (min-width: 1024px) {
   .contact-wrap {
     padding-top: clamp(4.5rem, 8vh, 6rem);
