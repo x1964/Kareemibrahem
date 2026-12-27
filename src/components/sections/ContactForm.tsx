@@ -1,17 +1,19 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, Check, Loader2, MailWarning, Send } from "lucide-react";
+import { ArrowUpRight, Check, Loader2, Mail, MailWarning } from "lucide-react";
+import { clsx } from "clsx";
 import { site } from "@/lib/site";
 import { useLocale } from "@/lib/i18n";
 
 type Status = "idle" | "sending" | "success" | "error" | "mailto";
 
 const inputCls =
-  "w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg placeholder:text-fg-3 transition-colors focus:border-accent focus:outline-none";
+  "w-full rounded-none border-0 border-b border-line bg-transparent px-0 pb-3 pt-2 text-base text-fg placeholder:text-fg-3/70 transition-[border-color] duration-300 focus:border-accent focus:outline-none";
 
 export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: boolean }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const isAr = locale === "ar";
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
 
@@ -67,11 +69,15 @@ export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: bool
     }
   }
 
+  const labelCls = isAr
+    ? "mb-2 block text-xs font-medium text-fg-2"
+    : "mb-2 block font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-fg-2";
+
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <label htmlFor="contact-name" className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] text-fg-3">
+          <label htmlFor="contact-name" className={labelCls}>
             {t.form.name}
           </label>
           <input
@@ -85,7 +91,7 @@ export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: bool
           />
         </div>
         <div>
-          <label htmlFor="contact-email" className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] text-fg-3">
+          <label htmlFor="contact-email" className={labelCls}>
             {t.form.email}
           </label>
           <input
@@ -96,69 +102,78 @@ export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: bool
             autoComplete="email"
             inputMode="email"
             spellCheck={false}
+            dir="ltr"
             placeholder="you@example.com"
-            className={inputCls}
+            className={clsx(inputCls, "text-start rtl:text-right")}
           />
         </div>
       </div>
       <div>
-        <label htmlFor="contact-message" className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] text-fg-3">
+        <label htmlFor="contact-message" className={labelCls}>
           {t.form.message}
         </label>
         <textarea
           id="contact-message"
           name="message"
           required
-          rows={5}
+          rows={4}
           placeholder={t.form.messagePlaceholder}
-          className={`${inputCls} resize-y`}
+          className={clsx(inputCls, "resize-y")}
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="submit"
-          disabled={status === "sending"}
-          className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {status === "sending" ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Send className="size-4" aria-hidden="true" />
-          )}
+      <button
+        type="submit"
+        disabled={status === "sending"}
+        className="group/btn relative mt-1 flex w-full items-center justify-between gap-4 overflow-hidden rounded-full bg-[#070c18] py-2 pe-2 ps-6 text-start text-sm font-semibold text-white transition-colors duration-300 hover:bg-[#070c18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 translate-y-full bg-accent transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-y-0 group-focus-visible/btn:translate-y-0"
+        />
+        <span className="relative z-10 inline-flex items-center gap-2 py-1.5">
+          {status === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
           {status === "sending" ? t.form.sending : t.form.send}
-        </button>
+        </span>
+        <span className="relative z-10 grid size-10 shrink-0 place-items-center rounded-full bg-white text-[#070c18] transition-transform duration-500 group-hover/btn:rotate-45 rtl:group-hover/btn:-rotate-45">
+          <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+        </span>
+      </button>
 
-        {status === "success" && (
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.15em] text-accent" role="status">
+      <div className="min-h-5" aria-live="polite">
+        {status === "success" ? (
+          <p className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-600" role="status">
             <Check className="size-4" aria-hidden="true" /> {t.form.sent}
           </p>
-        )}
-        {status === "mailto" && (
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.15em] text-fg-2" role="status">
+        ) : null}
+        {status === "mailto" ? (
+          <p className="inline-flex items-center gap-2 text-xs font-medium text-fg-2" role="status">
             <MailWarning className="size-4" aria-hidden="true" /> {t.form.mailto}
           </p>
-        )}
-        {status === "error" && (
-          <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-red-600" role="alert">
+        ) : null}
+        {status === "error" ? (
+          <p className="text-xs font-semibold text-red-600" role="alert">
             {error}
           </p>
-        )}
+        ) : null}
       </div>
 
-      <p className="mt-1 font-mono text-[10px] leading-relaxed text-fg-3">
-        {emailServiceEnabled
-          ? t.form.delivered
-          : t.form.fallback}
-      </p>
-
-      <a
-        href={`mailto:${site.email}`}
-        className="group mt-2 inline-flex w-fit items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-fg-3 transition-colors hover:text-accent"
-      >
-        {t.form.preferEmail}
-        <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-      </a>
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-line pt-4">
+        <p className="inline-flex items-start gap-2 text-xs leading-relaxed text-fg-3">
+          <Mail className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <span>{emailServiceEnabled ? t.form.delivered : t.form.fallback}</span>
+        </p>
+        <a
+          href={`mailto:${site.email}`}
+          className="group inline-flex w-fit items-center gap-1.5 text-xs font-semibold text-fg-2 transition-colors hover:text-accent"
+        >
+          {t.form.preferEmail}
+          <ArrowUpRight
+            className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          />
+        </a>
+      </div>
     </form>
   );
 }

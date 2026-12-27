@@ -22,17 +22,36 @@ type Dictionary = {
   about: {
     eyebrow: string;
     title: ReactNode;
+    headline: [string, string, string];
+    chapters: string[];
+    since: string;
     paragraphs: string[];
     facts: { location: string; focus: string; education: string; languages: string };
     values: string[];
     quote: string;
   };
   work: { eyebrow: string; title: ReactNode; description: string; study: string; view: string };
-  expertise: { eyebrow: string; title: ReactNode; description: string; note: string };
-  journey: { eyebrow: string; title: ReactNode };
+  expertise: {
+    eyebrow: string;
+    title: ReactNode;
+    headline: [string, string];
+    description: string;
+    blurbs: string[];
+    note: string;
+  };
+  journey: {
+    eyebrow: string;
+    title: ReactNode;
+    headline: [string, string];
+    chapterLabel: string;
+    scrollHint: string;
+    marks: [string, string, string, string];
+  };
   contact: {
     eyebrow: string;
     title: ReactNode;
+    headline: [string, string];
+    questionnaire: string;
     elsewhere: string;
     openTo: string;
     openText: string;
@@ -47,6 +66,7 @@ type Dictionary = {
     contact: string;
     rights: string;
     top: string;
+    marquee: string;
   };
   form: {
     name: string;
@@ -148,6 +168,9 @@ const en: Dictionary = {
   about: {
     eyebrow: "About",
     title: <>Self-taught, <span className="text-accent">product-minded</span>,<br className="hidden sm:block" /> always building.</>,
+    headline: ["Self-taught,", "product-minded,", "always building."],
+    chapters: ["The start", "The whole product", "AI-powered"],
+    since: "Building since 2020",
     paragraphs: [
       "I'm Kareem — a self-taught developer who has been building web applications since 2020. I learned by doing: shipping real products, breaking things, fixing them, and iterating until they worked.",
       "That path led me to full-stack engineering — designing databases, building APIs, and crafting interfaces that feel considered. I care about the whole product, not just the code: how it loads, how it reads, and whether it solves the problem.",
@@ -167,13 +190,30 @@ const en: Dictionary = {
   expertise: {
     eyebrow: "Technical Expertise",
     title: <>The tools I reach for, <span className="text-accent">and why.</span></>,
+    headline: ["The tools I reach for,", "and why."],
     description: "A practical stack refined through shipped products — deep enough to own a feature end-to-end, broad enough to choose the right tool.",
+    blurbs: [
+      "Fast, responsive interfaces built with care.",
+      "Clear logic and dependable APIs.",
+      "Structured data that stays fast and reliable.",
+      "A tidy workflow from first line to deploy.",
+      "Security, testing, and practical AI.",
+    ],
     note: "* Proficiency reflects hands-on product work — this is a working stack, not a list of every technology I've touched.",
   },
-  journey: { eyebrow: "Journey & Education", title: <>How I got <span className="text-accent">here.</span></> },
+  journey: {
+    eyebrow: "Journey & Education",
+    title: <>How I got <span className="text-accent">here.</span></>,
+    headline: ["How I got", "here."],
+    chapterLabel: "Chapter",
+    scrollHint: "Scroll to follow the journey",
+    marks: ["2020", "Present", "2028", "AR · EN"],
+  },
   contact: {
     eyebrow: "Contact",
     title: <>Have an idea?<br /><span className="text-accent">Let&apos;s build it.</span></>,
+    headline: ["Have an idea?", "Let's build it."],
+    questionnaire: "Or take the quick project questionnaire",
     elsewhere: "Elsewhere",
     openTo: "Currently open to",
     openText: "Freelance projects, software engineering internships, and interesting collaborations.",
@@ -182,7 +222,14 @@ const en: Dictionary = {
     copy: "Copy",
     copied: "Copied",
   },
-  footer: { navigate: "Navigate", work: "Selected Work", contact: "Contact", rights: "All rights reserved.", top: "Back to top" },
+  footer: {
+    navigate: "Navigate",
+    work: "Selected Work",
+    contact: "Contact",
+    rights: "All rights reserved.",
+    top: "Back to top",
+    marquee: "Available for new projects · Full-stack development · AI-powered products ·",
+  },
   form: {
     name: "Name", namePlaceholder: "Your name", email: "Email", message: "Message",
     messagePlaceholder: "Tell me about the project, role, or opportunity…", send: "Send message",
@@ -326,6 +373,9 @@ const ar: Dictionary = {
   about: {
     eyebrow: "نبذة عني",
     title: <>مطور ذاتي، <span className="text-accent">تفكير منتجي</span>,<br className="hidden sm:block" /> وشغف دائم بالبناء.</>,
+    headline: ["مطور ذاتي،", "تفكير منتجي،", "وشغف دائم بالبناء."],
+    chapters: ["البداية", "المنتج كاملًا", "الذكاء الاصطناعي"],
+    since: "أبني منذ 2020",
     paragraphs: [
       "أنا كريم، مطور تعلّمت العمل ذاتيًا وأبني تطبيقات الويب منذ عام 2020. تعلّمت بالممارسة: إطلاق منتجات حقيقية، تجربة الأخطاء، إصلاحها، والتحسين حتى تصبح جاهزة للاستخدام.",
       "قادني هذا الطريق إلى هندسة التطوير المتكامل، من تصميم قواعد البيانات وبناء واجهات APIs إلى صياغة تجربة مستخدم مدروسة. أهتم بالمنتج كاملًا، ليس بالكود فقط: سرعته، وضوحه، وقدرته على حل المشكلة.",
@@ -345,13 +395,30 @@ const ar: Dictionary = {
   expertise: {
     eyebrow: "الخبرات التقنية",
     title: <>الأدوات التي أستخدمها، <span className="text-accent">ولماذا؟</span></>,
+    headline: ["الأدوات التي أستخدمها،", "ولماذا؟"],
     description: "مكدس تقني عملي صقلته مشروعات حقيقية؛ واسع بما يكفي لاختيار الأدوات المناسبة، وعميق بما يكفي لإدارة الميزة كاملًا.",
+    blurbs: [
+      "واجهات سريعة ومتجاوبة مصممة بعناية.",
+      "منطق واضح وواجهات API موثوقة.",
+      "بيانات منظمة تبقى سريعة وموثوقة.",
+      "سير عمل مرتب من أول سطر حتى النشر.",
+      "أمان واختبارات وذكاء اصطناعي عملي.",
+    ],
     note: "* تعكس الخبرات العمل العملي على المنتجات، وليست قائمة بكل التقنيات التي جرّبتها.",
   },
-  journey: { eyebrow: "الرحلة والتعليم", title: <>كيف وصلت إلى <span className="text-accent">هنا.</span></> },
+  journey: {
+    eyebrow: "الرحلة والتعليم",
+    title: <>كيف وصلت إلى <span className="text-accent">هنا.</span></>,
+    headline: ["كيف وصلت", "إلى هنا."],
+    chapterLabel: "المحطة",
+    scrollHint: "مرّر لتتابع الرحلة",
+    marks: ["2020", "الحالي", "2028", "AR · EN"],
+  },
   contact: {
     eyebrow: "تواصل معي",
     title: <>هل لديك فكرة؟<br /><span className="text-accent">لنحوّلها إلى واقع.</span></>,
+    headline: ["هل لديك فكرة؟", "لنحوّلها إلى واقع."],
+    questionnaire: "أو املأ استبيان سريع عن مشروعك",
     elsewhere: "روابط أخرى",
     openTo: "متاح حاليًا لـ",
     openText: "مشروعات الفريلانس، وتدريبات هندسة البرمجيات، والتعاونات المثيرة للاهتمام.",
@@ -360,7 +427,14 @@ const ar: Dictionary = {
     copy: "نسخ",
     copied: "تم النسخ",
   },
-  footer: { navigate: "التنقل", work: "أعمال مختارة", contact: "تواصل", rights: "جميع الحقوق محفوظة.", top: "العودة للأعلى" },
+  footer: {
+    navigate: "التنقل",
+    work: "أعمال مختارة",
+    contact: "تواصل",
+    rights: "جميع الحقوق محفوظة.",
+    top: "العودة للأعلى",
+    marquee: "متاح لمشاريع جديدة · تطوير متكامل · منتجات مدعومة بالذكاء الاصطناعي ·",
+  },
   form: {
     name: "الاسم", namePlaceholder: "اسمك", email: "البريد الإلكتروني", message: "الرسالة",
     messagePlaceholder: "اخبرني عن المشروع أو الفرصة…", send: "إرسال الرسالة",
