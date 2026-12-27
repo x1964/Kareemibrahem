@@ -164,7 +164,7 @@ async function streamFromProvider(
     Authorization: `Bearer ${provider.apiKey}`,
   };
   if (provider.baseUrl.includes("openrouter.ai")) {
-    headers["HTTP-Referer"] = origin ?? "https://kareem-iota.vercel.app";
+    headers["HTTP-Referer"] = origin ?? "https://kareem-ibrahem.vercel.app";
     headers["X-Title"] = "Kareem Ibrahem — Portfolio Assistant";
   }
 

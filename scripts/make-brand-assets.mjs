@@ -65,7 +65,7 @@ const bgSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}
     <rect x="76" y="520" width="238" height="46" rx="23" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.14)"/>
     <circle cx="102" cy="543" r="5" fill="#34d399"/>
     <text x="118" y="549" font-size="17" font-weight="600" fill="#e8eefc">Available for new projects</text>
-    <text x="348" y="549" font-size="17" fill="#7f8ca8">kareem-iota.vercel.app</text>
+    <text x="348" y="549" font-size="17" fill="#7f8ca8">kareem-ibrahem.vercel.app</text>
   </g>
 </svg>`;
 

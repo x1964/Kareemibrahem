@@ -101,7 +101,7 @@ function formSubmitOrigin(request: Request): string {
   const proto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
   const host = request.headers.get("x-forwarded-host")?.split(",")[0].trim() || request.headers.get("host");
   if (host) return `${proto || "https"}://${host}`;
-  return (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://kareem-iota.vercel.app").replace(/\/+$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://kareem-ibrahem.vercel.app").replace(/\/+$/, "");
 }
 
 function resolveProviders(): Provider[] {

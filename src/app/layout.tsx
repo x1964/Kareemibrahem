@@ -39,7 +39,7 @@ const thmanyahDisplay = localFont({
   ],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kareem-iota.vercel.app";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kareem-ibrahem.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

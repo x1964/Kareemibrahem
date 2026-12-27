@@ -2,7 +2,7 @@
 
 Personal portfolio of **Kareem Ibrahem**, a full-stack developer building modern web products and AI-powered digital experiences.
 
-🌐 **Live:** [kareem-iota.vercel.app](https://kareem-iota.vercel.app/)
+🌐 **Live:** [kareem-ibrahem.vercel.app](https://kareem-ibrahem.vercel.app/)
 
 ## Features
 
