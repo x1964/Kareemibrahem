@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 const lines = [
   [24, "Kareem Ibrahem"],
   [14, "Full-Stack Developer"],
-  [11, "Egypt | kareemelsha3sha3y@gmail.com | linkedin.com/in/kereemibrahem | github.com/x1964"],
+  [11, "Egypt | elkok.dev@gmail.com | linkedin.com/in/kereemibrahem | github.com/x1964"],
   [],
   [12, "PROFILE"],
   [10, "Self-taught full-stack developer building modern web applications, SaaS products, and"],

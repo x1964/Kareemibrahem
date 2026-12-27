@@ -1,19 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, Check, Loader2, Mail, MailWarning } from "lucide-react";
-import { clsx } from "clsx";
+import { ArrowUpRight, Check, Loader2, MailWarning } from "lucide-react";
 import { site } from "@/lib/site";
 import { useLocale } from "@/lib/i18n";
 
 type Status = "idle" | "sending" | "success" | "error" | "mailto";
 
-const inputCls =
-  "w-full rounded-none border-0 border-b border-line bg-transparent px-0 pb-3 pt-2 text-base text-fg placeholder:text-fg-3/70 transition-[border-color] duration-300 focus:border-accent focus:outline-none";
-
 export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: boolean }) {
-  const { locale, t } = useLocale();
-  const isAr = locale === "ar";
+  const { t } = useLocale();
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
 
@@ -69,110 +64,86 @@ export function ContactForm({ emailServiceEnabled }: { emailServiceEnabled: bool
     }
   }
 
-  const labelCls = isAr
-    ? "mb-2 block text-xs font-medium text-fg-2"
-    : "mb-2 block font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-fg-2";
-
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="contact-name" className={labelCls}>
-            {t.form.name}
-          </label>
-          <input
-            id="contact-name"
-            name="name"
-            type="text"
-            required
-            autoComplete="name"
-            placeholder={t.form.namePlaceholder}
-            className={inputCls}
-          />
-        </div>
-        <div>
-          <label htmlFor="contact-email" className={labelCls}>
-            {t.form.email}
-          </label>
-          <input
-            id="contact-email"
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            inputMode="email"
-            spellCheck={false}
-            dir="ltr"
-            placeholder="you@example.com"
-            className={clsx(inputCls, "text-start rtl:text-right")}
-          />
-        </div>
+    <form onSubmit={onSubmit} noValidate className="contact-form">
+      <div className="contact-field">
+        <label htmlFor="contact-name" className="contact-label">
+          {t.form.name}
+        </label>
+        <input
+          id="contact-name"
+          name="name"
+          type="text"
+          required
+          autoComplete="name"
+          placeholder={t.form.namePlaceholder}
+          className="contact-input"
+        />
       </div>
-      <div>
-        <label htmlFor="contact-message" className={labelCls}>
+
+      <div className="contact-field">
+        <label htmlFor="contact-email" className="contact-label">
+          {t.form.email}
+        </label>
+        <input
+          id="contact-email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          inputMode="email"
+          spellCheck={false}
+          dir="ltr"
+          placeholder="you@company.com"
+          className="contact-input contact-input-ltr"
+        />
+      </div>
+
+      <div className="contact-field">
+        <label htmlFor="contact-message" className="contact-label">
           {t.form.message}
         </label>
         <textarea
           id="contact-message"
           name="message"
           required
-          rows={4}
+          rows={2}
           placeholder={t.form.messagePlaceholder}
-          className={clsx(inputCls, "resize-y")}
+          className="contact-input contact-textarea"
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={status === "sending"}
-        className="group/btn relative mt-1 flex w-full items-center justify-between gap-4 overflow-hidden rounded-full bg-[#070c18] py-2 pe-2 ps-6 text-start text-sm font-semibold text-white transition-colors duration-300 hover:bg-[#070c18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 translate-y-full bg-accent transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-y-0 group-focus-visible/btn:translate-y-0"
-        />
-        <span className="relative z-10 inline-flex items-center gap-2 py-1.5">
-          {status === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+      <button type="submit" disabled={status === "sending"} className="contact-submit">
+        <span className="contact-submit-label">
+          {status === "sending" ? (
+            <Loader2 className="contact-submit-spinner" aria-hidden="true" />
+          ) : null}
           {status === "sending" ? t.form.sending : t.form.send}
         </span>
-        <span className="relative z-10 grid size-10 shrink-0 place-items-center rounded-full bg-white text-[#070c18] transition-transform duration-500 group-hover/btn:rotate-45 rtl:group-hover/btn:-rotate-45">
-          <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-        </span>
+        <ArrowUpRight className="contact-submit-arrow" strokeWidth={2.2} aria-hidden="true" />
       </button>
 
-      <div className="min-h-5" aria-live="polite">
+      <div className="contact-note" aria-live="polite">
         {status === "success" ? (
-          <p className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-600" role="status">
-            <Check className="size-4" aria-hidden="true" /> {t.form.sent}
-          </p>
+          <span className="contact-note-success" role="status">
+            <Check aria-hidden="true" />
+            {t.form.sent}
+          </span>
         ) : null}
         {status === "mailto" ? (
-          <p className="inline-flex items-center gap-2 text-xs font-medium text-fg-2" role="status">
-            <MailWarning className="size-4" aria-hidden="true" /> {t.form.mailto}
-          </p>
+          <span className="contact-note-mailto" role="status">
+            <MailWarning aria-hidden="true" />
+            {t.form.mailto}
+          </span>
         ) : null}
         {status === "error" ? (
-          <p className="text-xs font-semibold text-red-600" role="alert">
+          <span className="contact-note-error" role="alert">
             {error}
-          </p>
+          </span>
         ) : null}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-line pt-4">
-        <p className="inline-flex items-start gap-2 text-xs leading-relaxed text-fg-3">
-          <Mail className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
+        {status === "idle" ? (
           <span>{emailServiceEnabled ? t.form.delivered : t.form.fallback}</span>
-        </p>
-        <a
-          href={`mailto:${site.email}`}
-          className="group inline-flex w-fit items-center gap-1.5 text-xs font-semibold text-fg-2 transition-colors hover:text-accent"
-        >
-          {t.form.preferEmail}
-          <ArrowUpRight
-            className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
-            aria-hidden="true"
-          />
-        </a>
+        ) : null}
       </div>
     </form>
   );

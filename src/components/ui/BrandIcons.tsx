@@ -31,3 +31,22 @@ export function FacebookIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** WhatsApp outline mark used beside the phone number in the contact section. */
+export function WhatsappIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M12 3.1a8.9 8.9 0 0 0-7.63 13.48L3.1 20.9l4.46-1.22A8.9 8.9 0 1 0 12 3.1Z" />
+      <path d="M9.1 8.1c.22-.02.44.02.61.4.18.4.55 1.36.6 1.46.05.1.08.21.01.34-.07.12-.57.73-.57.73-.1.12-.2.24-.09.46.11.21.5.85 1.09 1.36.75.65 1.37.86 1.58.96.21.1.34.08.46-.05.13-.13.53-.62.67-.83.15-.21.29-.17.48-.1.19.07 1.23.58 1.44.69.21.11.35.16.4.25.05.09.05.54-.12 1.05-.19.51-1.08.96-1.5 1.02-.38.06-.88.08-1.42-.09-.32-.1-.74-.24-1.28-.48-2.26-.98-3.74-3.26-3.85-3.42-.12-.15-.92-1.22-.92-2.34 0-1.11.58-1.66.79-1.89.21-.23.46-.29.61-.29.16 0 .31 0 .44.01Z" />
+    </svg>
+  );
+}

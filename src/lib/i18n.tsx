@@ -65,24 +65,13 @@ type Dictionary = {
   };
   contact: {
     eyebrow: string;
-    title: ReactNode;
     headline: [string, string];
-    questionnaire: string;
-    elsewhere: string;
-    openTo: string;
-    openText: string;
-    send: string;
-    email: string;
-    copy: string;
-    copied: string;
+    whatsappAria: string;
   };
   footer: {
-    navigate: string;
-    work: string;
-    contact: string;
     rights: string;
-    top: string;
-    marquee: string;
+    copyNotice: string;
+    trademarks: string;
   };
   form: {
     name: string;
@@ -99,7 +88,6 @@ type Dictionary = {
     failed: string;
     delivered: string;
     fallback: string;
-    preferEmail: string;
   };
   project: {
     back: string;
@@ -238,34 +226,22 @@ const en: Dictionary = {
     marks: ["2020", "Present", "2028", "AR · EN"],
   },
   contact: {
-    eyebrow: "Contact",
-    title: <>Have an idea?<br /><span className="text-accent">Let&apos;s build it.</span></>,
-    headline: ["Have an idea?", "Let's build it."],
-    questionnaire: "Or take the quick project questionnaire",
-    elsewhere: "Elsewhere",
-    openTo: "Currently open to",
-    openText: "Freelance projects, software engineering internships, and interesting collaborations.",
-    send: "Send a message",
-    email: "Email",
-    copy: "Copy",
-    copied: "Copied",
+    eyebrow: "Every good thing starts with a conversation",
+    headline: ["Your next idea.", "Let's make it real."],
+    whatsappAria: "Message me on WhatsApp",
   },
   footer: {
-    navigate: "Navigate",
-    work: "Selected Work",
-    contact: "Contact",
     rights: "All rights reserved.",
-    top: "Back to top",
-    marquee: "Available for new projects · Full-stack development · AI-powered products ·",
+    copyNotice: "No part of this site's design or original content may be copied or reused without written permission.",
+    trademarks: "Third-party trademarks are the property of their respective owners.",
   },
   form: {
-    name: "Name", namePlaceholder: "Your name", email: "Email", message: "Message",
-    messagePlaceholder: "Tell me about the project, role, or opportunity…", send: "Send message",
-    sending: "Sending…", sent: "Message sent — I'll reply soon.", mailto: "Your email client should open now.",
+    name: "Your name", namePlaceholder: "What should I call you?", email: "Email", message: "Tell me about your idea",
+    messagePlaceholder: "A website, an app, or an idea nobody has built yet…", send: "Let's talk",
+    sending: "Sending…", sent: "Message sent — I'll reply soon.", mailto: "Your email app will open with your message ready to send.",
     required: "Please fill in all fields.", invalidEmail: "Please enter a valid email address.",
-    failed: "Something went wrong. Please email me directly instead.", delivered: "Messages are delivered directly to my inbox.",
-    fallback: "Email delivery isn't configured on this deployment — the form opens your email client instead.",
-    preferEmail: "Prefer email?",
+    failed: "Something went wrong. Please email me directly instead.", delivered: "Your message goes straight to my inbox.",
+    fallback: "This opens your email app with your message ready to send.",
   },
   project: {
     back: "All work",
@@ -455,34 +431,22 @@ const ar: Dictionary = {
     marks: ["2020", "الحالي", "2028", "AR · EN"],
   },
   contact: {
-    eyebrow: "تواصل معي",
-    title: <>هل لديك فكرة؟<br /><span className="text-accent">لنحوّلها إلى واقع.</span></>,
-    headline: ["هل لديك فكرة؟", "لنحوّلها إلى واقع."],
-    questionnaire: "أو املأ استبيان سريع عن مشروعك",
-    elsewhere: "روابط أخرى",
-    openTo: "متاح حاليًا لـ",
-    openText: "مشروعات الفريلانس، وتدريبات هندسة البرمجيات، والتعاونات المثيرة للاهتمام.",
-    send: "أرسل رسالة",
-    email: "البريد الإلكتروني",
-    copy: "نسخ",
-    copied: "تم النسخ",
+    eyebrow: "كل حاجة حلوة بتبدأ بكلام",
+    headline: ["فكرتك الجاية.", "نخليها حقيقية."],
+    whatsappAria: "كلمني على واتساب",
   },
   footer: {
-    navigate: "التنقل",
-    work: "أعمال مختارة",
-    contact: "تواصل",
     rights: "جميع الحقوق محفوظة.",
-    top: "العودة للأعلى",
-    marquee: "متاح لمشاريع جديدة · تطوير متكامل · منتجات مدعومة بالذكاء الاصطناعي ·",
+    copyNotice: "لا يُسمح بنسخ تصميم الموقع أو محتواه الأصلي أو إعادة استخدامهما دون إذن كتابي.",
+    trademarks: "العلامات التجارية للجهات الأخرى مملوكة لأصحابها.",
   },
   form: {
-    name: "الاسم", namePlaceholder: "اسمك", email: "البريد الإلكتروني", message: "الرسالة",
-    messagePlaceholder: "اخبرني عن المشروع أو الفرصة…", send: "إرسال الرسالة",
-    sending: "جارٍ الإرسال…", sent: "تم إرسال الرسالة — سأرد قريبًا.", mailto: "سيتم فتح تطبيق البريد الآن.",
+    name: "اسمك", namePlaceholder: "أناديك يابيه؟", email: "الإيميل", message: "احكيلي عن فكرتك",
+    messagePlaceholder: "موقع، تطبيق، أو فكرة لسه محدش عملها...", send: "يلا نتكلم",
+    sending: "جارٍ الإرسال…", sent: "تم إرسال الرسالة — هرد عليك قريبًا.", mailto: "هيفتح تطبيق الإيميل برسالتك جاهزة للإرسال.",
     required: "يرجى تعبئة جميع الحقول.", invalidEmail: "يرجى إدخال بريد إلكتروني صحيح.",
-    failed: "حدث خطأ ما. يرجى مراسلتي عبر البريد مباشرة.", delivered: "يتم تسليم الرسائل مباشرة إلى بريدي.",
-    fallback: "خدمة البريد غير مفعّلة في هذا النشر — سيقوم النموذج بفتح تطبيق البريد لديك.",
-    preferEmail: "تفضل البريد؟",
+    failed: "حدث خطأ ما. يرجى مراسلتي عبر البريد مباشرة.", delivered: "رسالتك هتوصلني على طول.",
+    fallback: "هيفتح تطبيق الإيميل برسالتك جاهزة للإرسال.",
   },
   project: {
     back: "كل الأعمال",
