@@ -10,7 +10,7 @@ export function RingingPhone({ className }: { className?: string }) {
       viewBox="0 0 80 56"
       aria-hidden="true"
       focusable="false"
-      className={clsx("overflow-visible", className)}
+      className={clsx("ringing-phone overflow-visible", className)}
     >
       <g
         fill="none"

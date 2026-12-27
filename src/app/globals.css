@@ -1274,10 +1274,43 @@ html.intro-pending .intro-overlay {
   will-change: transform, opacity;
 }
 
+.ringing-phone {
+  transform-origin: 50% 50%;
+}
+
 .ringing-phone-arc {
   transform-box: fill-box;
   transform-origin: 50% 50%;
+}
+
+[data-proc-phone][data-ringing="true"] .ringing-phone {
+  animation: phone-shake 0.9s ease-in-out infinite;
+}
+
+[data-proc-phone][data-ringing="true"] .ringing-phone-arc {
   animation: phone-ring 1.7s ease-in-out infinite;
+}
+
+@keyframes phone-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-10deg);
+  }
+  30% {
+    transform: rotate(8deg);
+  }
+  45% {
+    transform: rotate(-7deg);
+  }
+  60% {
+    transform: rotate(5deg);
+  }
+  75% {
+    transform: rotate(-3deg);
+  }
 }
 
 @keyframes phone-ring {
@@ -1322,6 +1355,9 @@ html.intro-pending .intro-overlay {
   }
   .process-mark {
     display: none !important;
+  }
+  .ringing-phone {
+    animation: none !important;
   }
   .ringing-phone-arc {
     animation: none !important;

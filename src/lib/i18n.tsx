@@ -42,7 +42,8 @@ type Dictionary = {
   };
   process: {
     aria: string;
-    what: [string, string];
+    /** W row: the question shows first, then `rest` completes it on scroll. */
+    what: { question: string; rest: string; end: string };
     how: string;
     why: [string, string];
     mark: string;
@@ -51,6 +52,8 @@ type Dictionary = {
     /** Second CTA line, rendered as outlined text so its dots can land on scroll. */
     callSub: string;
     callAria: string;
+    /** Accessible label for the handset icon that silences the ringtone. */
+    stopRing: string;
   };
   journey: {
     eyebrow: string;
@@ -217,13 +220,14 @@ const en: Dictionary = {
   },
   process: {
     aria: "What will we do, and how?",
-    what: ["What will", "we do?"],
+    what: { question: "What", rest: "will we do", end: "?" },
     how: "How?",
     why: ["Why waste", "time"],
     mark: "?",
     call: ["Call me", "now"],
     callSub: "and let's dot the i's.",
     callAria: "Call me now — jump to the contact section",
+    stopRing: "Stop the ringtone",
   },
   journey: {
     eyebrow: "Journey & Education",
@@ -433,13 +437,14 @@ const ar: Dictionary = {
   },
   process: {
     aria: "هنعمل إيه وإزاي؟",
-    what: ["هنعمل", "إيه؟"],
+    what: { question: "إيــــــــــه؟", rest: "هنعمل", end: "" },
     how: "إزاي؟",
-    why: ["ليه نضيع", "وقت"],
+    why: ["ليه نضيــــــــع", "وقت"],
     mark: "؟",
     call: ["كلمني", "دلوقتي"],
     callSub: "ونحط النقط عالحروف.",
     callAria: "كلمني دلوقتي — انتقل إلى قسم التواصل",
+    stopRing: "إيقاف رنة التليفون",
   },
   journey: {
     eyebrow: "الرحلة والتعليم",
