@@ -16,25 +16,25 @@ const MAX_MARKS = 12;
 
 const floatingIcons = [
   {
-    src: "/assets/folders/glossy-github.webp",
+    src: "/assets/folders/glossy-github.png",
     className: "left-[5%] top-[14%] w-11 sm:left-[7%] sm:top-[16%] sm:w-[4.4rem]",
     rot: -10,
     drift: 0.7,
   },
   {
-    src: "/assets/folders/glossy-figma.jpeg",
+    src: "/assets/folders/glossy-figma.png",
     className: "right-[6%] top-[12%] w-10 sm:right-[9%] sm:top-[15%] sm:w-16",
     rot: 12,
     drift: -0.75,
   },
   {
-    src: "/assets/folders/glossy-nextjs.webp",
+    src: "/assets/folders/glossy-nextjs.png",
     className: "left-[9%] bottom-[13%] w-14 sm:left-[13%] sm:bottom-[16%] sm:w-[4.8rem]",
     rot: 8,
     drift: 0.9,
   },
   {
-    src: "/assets/folders/glossy-react.webp",
+    src: "/assets/folders/glossy-react.png",
     className: "right-[8%] bottom-[16%] w-12 sm:right-[12%] sm:bottom-[19%] sm:w-[4.2rem]",
     rot: -8,
     drift: -0.85,
