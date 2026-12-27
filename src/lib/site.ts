@@ -17,8 +17,8 @@ export const site = {
 export const navLinks = [
   { label: "Work", href: "/projects" },
   { label: "About", href: "#about" },
-  { label: "Expertise", href: "#expertise" },
+  { label: "Expertise", href: "#folders" },
   { label: "Contact", href: "#contact" },
 ] as const;
 
-export const sectionIds = ["about", "expertise", "journey", "contact"] as const;
+export const sectionIds = ["about", "folders", "journey", "process", "contact"] as const;

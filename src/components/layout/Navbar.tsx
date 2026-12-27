@@ -16,7 +16,7 @@ const dockItems = [
   { key: "about", section: "about", icon: "/assets/nav/people.webp" },
   { key: "journey", section: "journey", icon: "/assets/nav/route.webp" },
   { key: "work", href: "/projects", icon: "/assets/nav/folder.webp" },
-  { key: "expertise", section: "expertise", icon: "/assets/nav/grid.webp" },
+  { key: "expertise", section: "folders", icon: "/assets/nav/grid.webp" },
 ] as const;
 
 const tooltipCls =

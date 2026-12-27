@@ -505,32 +505,53 @@ html.intro-pending .intro-overlay {
 }
 
 /* ---- Home folder showcase (opaque folders + dock-style hover) ---- */
-/* Items rest inside the folder and pop up on hover like a macOS Dock. The
-   --dock-y / --dock-r / --dock-s values are set per item from pointer
-   proximity in FolderShowcase; CSS adds them to the base hover motion. */
+/* Two layers keep the motion crisp: the outer `.folder-dock` handles the
+   springy fanned pop on hover (with a per-item stagger), while the inner
+   `.folder-dock-inner` tracks pointer proximity with a short transition so the
+   macOS-style magnification follows the cursor without lagging behind.
+   --dock-y / --dock-r / --dock-s are set per item in FolderShowcase. */
 .folder-dock {
   transform: translate3d(0, 0, 0) rotate(var(--rest-r, 0deg));
   transform-origin: 50% 100%;
-  transition: transform 0.55s cubic-bezier(0.22, 1.28, 0.36, 1);
+  transition: transform 0.58s cubic-bezier(0.22, 1.3, 0.36, 1);
   transition-delay: var(--dock-delay, 0ms);
   will-change: transform;
 }
 
-.folder-card:hover .folder-dock,
+.folder-dock-inner {
+  transform: translate3d(0, var(--dock-y, 0px), 0) rotate(var(--dock-r, 0deg))
+    scale(calc(1 + var(--dock-s, 0)));
+  transform-origin: 50% 100%;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (hover: hover) {
+  .folder-card:hover .folder-dock {
+    transform: translate3d(0, var(--hover-y, 0cqw), 0) rotate(var(--hover-r, 0deg))
+      scale(var(--hover-s, 1));
+  }
+  .folder-card:hover .folder-dock-inner {
+    transition-duration: 0.13s;
+    transition-delay: 0ms;
+  }
+  .folder-card:hover .folder-sheen {
+    transform: translateX(300%) skewX(-16deg);
+  }
+}
+
 .folder-card:focus-visible .folder-dock {
-  transform: translate3d(0, calc(var(--hover-y, 0cqw) + var(--dock-y, 0px)), 0)
-    rotate(calc(var(--hover-r, 0deg) + var(--dock-r, 0deg)))
-    scale(calc(var(--hover-s, 1) + var(--dock-s, 0)));
+  transform: translate3d(0, var(--hover-y, 0cqw), 0) rotate(var(--hover-r, 0deg))
+    scale(var(--hover-s, 1));
+}
+
+.folder-card:focus-visible .folder-sheen {
+  transform: translateX(300%) skewX(-16deg);
 }
 
 .folder-sheen {
   transform: translateX(0) skewX(-16deg);
-  transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.folder-card:hover .folder-sheen,
-.folder-card:focus-visible .folder-sheen {
-  transform: translateX(300%) skewX(-16deg);
+  transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -541,6 +562,12 @@ html.intro-pending .intro-overlay {
   .folder-card:hover .folder-dock,
   .folder-card:focus-visible .folder-dock {
     transform: translate3d(0, 0, 0) rotate(var(--rest-r, 0deg)) !important;
+    transition: none !important;
+  }
+  .folder-dock-inner,
+  .folder-card:hover .folder-dock-inner,
+  .folder-card:focus-visible .folder-dock-inner {
+    transform: none !important;
     transition: none !important;
   }
   .folder-sheen {
@@ -841,20 +868,144 @@ html.intro-pending .intro-overlay {
   opacity: 1;
 }
 
-.stack-chip {
+/* Skill icons: glassy tiles with brand marks and hover tooltips */
+.skill-tile {
+  position: relative;
+  isolation: isolate;
+  border-radius: 30%;
+  background:
+    radial-gradient(95% 72% at 28% 8%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(
+      152deg,
+      rgba(255, 255, 255, 0.13) 0%,
+      rgba(255, 255, 255, 0.055) 46%,
+      rgba(255, 255, 255, 0.02) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -6px 10px rgba(2, 8, 23, 0.32),
+    0 10px 22px -14px rgba(0, 0, 0, 0.9);
   transition:
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.35s ease,
-    background-color 0.35s ease,
-    color 0.35s ease;
+    transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1),
+    box-shadow 0.42s ease;
 }
 
-.stack-card:hover .stack-chip {
+.skill-tile::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--skill-color, #8fb0ff);
+  filter: blur(15px);
+  opacity: 0.24;
+  transition:
+    opacity 0.4s ease,
+    filter 0.4s ease;
+  pointer-events: none;
+}
+
+.skill-logo {
+  display: block;
+  width: 55%;
+  height: 55%;
+  background-color: var(--skill-color, #ffffff);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.45));
+  transition: transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.skill-lucide {
+  width: 54%;
+  height: 54%;
+  color: var(--skill-color, #ffffff);
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.45));
+  transition: transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.skill-tip {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  z-index: 40;
+  translate: -50% 5px;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0b1220;
+  padding: 0.36rem 0.65rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease;
+}
+
+.skill-item:first-child .skill-tip {
+  left: 0;
+  translate: 0 5px;
+}
+
+.skill-item:last-child .skill-tip {
+  right: 0;
+  left: auto;
+  translate: 0 5px;
+}
+
+[dir="rtl"] .skill-item:first-child .skill-tip {
+  right: 0;
+  left: auto;
+}
+
+[dir="rtl"] .skill-item:last-child .skill-tip {
+  right: auto;
+  left: 0;
+}
+
+.stack-card:hover .skill-tile {
   transform: translateY(-3px);
-  border-color: rgba(125, 162, 255, 0.35);
-  background-color: rgba(125, 162, 255, 0.12);
-  color: #ffffff;
-  transition-delay: calc(var(--chip-i, 0) * 38ms);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--skill-color, #8fb0ff) 38%, transparent),
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -6px 10px rgba(2, 8, 23, 0.3),
+    0 18px 28px -14px color-mix(in srgb, var(--skill-color, #8fb0ff) 55%, transparent);
+  transition-delay: calc(var(--skill-i, 0) * 34ms);
+}
+
+.stack-card:hover .skill-tile:hover {
+  transform: translateY(-5px) scale(1.09) rotate(-4deg);
+  transition-delay: 0ms;
+}
+
+.stack-card:hover .skill-tile:hover::before {
+  opacity: 0.6;
+  filter: blur(12px);
+}
+
+.stack-card:hover .skill-tile:hover .skill-logo,
+.stack-card:hover .skill-tile:hover .skill-lucide {
+  transform: scale(1.04);
+}
+
+.skill-tile:hover .skill-tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+.skill-item:first-child .skill-tile:hover .skill-tip,
+.skill-item:last-child .skill-tile:hover .skill-tip {
+  translate: 0 0;
 }
 
 /* ---- Journey: sticky chapter visual + active milestone card ---- */
@@ -1022,6 +1173,12 @@ html.intro-pending .intro-overlay {
     --ry: 0deg;
     transform: none !important;
   }
+  .stack-card:hover .skill-tile,
+  .stack-card:hover .skill-tile:hover,
+  .stack-card:hover .skill-tile:hover .skill-logo,
+  .stack-card:hover .skill-tile:hover .skill-lucide {
+    transform: none !important;
+  }
   .journey-visual,
   .journey-visual.is-active {
     filter: none;
@@ -1046,3 +1203,98 @@ html.intro-pending .intro-overlay {
   }
 }
 
+
+/* ---- Tools folder dialog ---- */
+.tools-backdrop {
+  animation: tools-fade 0.3s ease both;
+}
+
+.tools-dialog {
+  animation: tools-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tools-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tools-pop {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tools-skill-grid .skill-tile {
+  border-radius: 26%;
+}
+
+.tools-skill-grid .skill-tile::before {
+  filter: blur(8px);
+}
+
+/* ---- Process: pinned "what / how / why waste time / call me" sequence ---- */
+.process-runway {
+  height: 620vh;
+  height: 620svh;
+}
+
+.process-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+}
+
+.process-scene {
+  pointer-events: none;
+}
+
+.process-scene a {
+  pointer-events: auto;
+}
+
+.process-mark {
+  width: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .process-runway {
+    height: auto;
+  }
+  .process-sticky {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  .process-light {
+    opacity: 1 !important;
+  }
+  .process-scene {
+    position: relative !important;
+    inset: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    padding: 4.5rem 0;
+  }
+  .process-scene[data-proc-scene="what"] {
+    background: #05070d;
+  }
+  .process-mark {
+    display: none !important;
+  }
+}

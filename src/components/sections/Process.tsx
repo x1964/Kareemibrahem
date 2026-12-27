@@ -1,0 +1,421 @@
+﻿"use client";
+
+import { useRef, type CSSProperties, type MouseEvent } from "react";
+import Image from "next/image";
+import { useGSAP } from "@gsap/react";
+import { ArrowDown } from "lucide-react";
+import { clsx } from "clsx";
+import { Container } from "@/components/ui/Container";
+import { gsap } from "@/lib/gsap";
+import { scrollToHash } from "@/lib/scroll";
+import { useLocale } from "@/lib/i18n";
+
+/** Extra question marks that multiply after "why waste time" (one is always shown). */
+const MAX_MARKS = 12;
+
+const floatingIcons = [
+  {
+    src: "/assets/folders/glossy-github.webp",
+    className: "left-[5%] top-[14%] w-11 sm:left-[7%] sm:top-[16%] sm:w-[4.4rem]",
+    rot: -10,
+    drift: 0.7,
+  },
+  {
+    src: "/assets/folders/glossy-figma.webp",
+    className: "right-[6%] top-[12%] w-10 sm:right-[9%] sm:top-[15%] sm:w-16",
+    rot: 12,
+    drift: -0.75,
+  },
+  {
+    src: "/assets/folders/glossy-nextjs.webp",
+    className: "left-[9%] bottom-[13%] w-14 sm:left-[13%] sm:bottom-[16%] sm:w-[4.8rem]",
+    rot: 8,
+    drift: 0.9,
+  },
+  {
+    src: "/assets/folders/glossy-react.webp",
+    className: "right-[8%] bottom-[16%] w-12 sm:right-[12%] sm:bottom-[19%] sm:w-[4.2rem]",
+    rot: -8,
+    drift: -0.85,
+  },
+  {
+    src: "/assets/folders/glossy-flutter.webp",
+    className: "hidden left-[34%] top-[9%] w-11 sm:block",
+    rot: 6,
+    drift: -0.5,
+  },
+  {
+    src: "/assets/folders/glossy-cloudflare.webp",
+    className: "hidden right-[31%] bottom-[9%] w-11 sm:block",
+    rot: -12,
+    drift: 0.55,
+  },
+] as const;
+
+/** Natural width of one question mark, measured with a hidden clone. */
+function measureMarkWidth(mark: HTMLElement | undefined): number {
+  if (!mark) return 0;
+  const parent = mark.parentElement;
+  if (!parent) return mark.getBoundingClientRect().width;
+  const clone = mark.cloneNode(true) as HTMLElement;
+  clone.removeAttribute("data-proc-mark");
+  clone.style.position = "absolute";
+  clone.style.visibility = "hidden";
+  clone.style.width = "auto";
+  clone.style.opacity = "0";
+  clone.style.pointerEvents = "none";
+  parent.appendChild(clone);
+  const width = clone.getBoundingClientRect().width;
+  clone.remove();
+  return width;
+}
+
+/**
+ * The scroll-pinned "what will we do / how / why waste time / call me" set
+ * piece: dark W + H tiles hand off to a light typographic stage where question
+ * marks multiply, then resolve into a direct call-to-action above Contact.
+ */
+export function Process() {
+  const { locale, t } = useLocale();
+  const ref = useRef<HTMLElement>(null);
+  const isAr = locale === "ar";
+  const dir = isAr ? "rtl" : "ltr";
+
+  useGSAP(
+    () => {
+      const root = ref.current;
+      if (!root) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const whatScene = root.querySelector<HTMLElement>('[data-proc-scene="what"]');
+      const whyScene = root.querySelector<HTMLElement>('[data-proc-scene="why"]');
+      const callScene = root.querySelector<HTMLElement>('[data-proc-scene="call"]');
+      const light = root.querySelector<HTMLElement>("[data-proc-light]");
+      if (!whatScene || !whyScene || !callScene || !light) return;
+
+      const whatTiles = gsap.utils.toArray<HTMLElement>("[data-proc-tile]", root);
+      const glows = gsap.utils.toArray<HTMLElement>("[data-proc-glow]", root);
+      const whyLines = gsap.utils.toArray<HTMLElement>("[data-proc-why-line]", root);
+      const marks = gsap.utils.toArray<HTMLElement>("[data-proc-mark]", root);
+      const callLines = gsap.utils.toArray<HTMLElement>("[data-proc-call-line]", root);
+      const floats = gsap.utils.toArray<HTMLElement>("[data-proc-float]", root);
+      const floatInners = gsap.utils.toArray<HTMLElement>("[data-proc-float-inner]", root);
+
+      gsap.set([whyScene, callScene], { autoAlpha: 0 });
+
+      const tl = gsap.timeline({
+        defaults: { ease: "power3.out" },
+        scrollTrigger: {
+          trigger: root,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.55,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      // Initial states are set explicitly (then animated with `.to`) so every
+      // staggered target starts hidden instead of popping in when its beat begins.
+      gsap.set(whatTiles, {
+        scale: 0.9,
+        y: 12,
+        rotate: (i: number) => (i % 2 === 0 ? -3 : 3),
+      });
+      gsap.set(glows, { opacity: 0.55, scale: 0.72 });
+      gsap.set(whyLines, { yPercent: 115 });
+      gsap.set(callLines, { yPercent: 116 });
+      gsap.set(floatInners, {
+        scale: 0.3,
+        autoAlpha: 0,
+        rotate: (i: number) => (i % 2 === 0 ? -20 : 20),
+      });
+      gsap.set(marks, { width: 0, autoAlpha: 0 });
+
+      // 1 — Dark stage: W tile with "what will we do?" and H tile with "how?".
+      // Scene 1 is already readable at progress 0 so the section never enters blank.
+      tl.to(
+        whatTiles,
+        { scale: 1, y: 0, rotate: 0, duration: 0.65, stagger: 0.12 },
+        0
+      )
+        .to(glows, { opacity: 1, scale: 1, duration: 0.65, stagger: 0.12 }, 0.04)
+        .to(whatTiles, { y: -8, duration: 0.45, ease: "sine.inOut" }, 0.78)
+        .to(whatScene, { autoAlpha: 0, y: -56, duration: 0.4, ease: "power2.in" }, 1.05)
+        // 2 — The backdrop flips from night to paper.
+        .to(light, { opacity: 1, duration: 0.52, ease: "power2.inOut" }, 1.12)
+        .to(whyScene, { autoAlpha: 1, duration: 0.01 }, 1.46)
+        .to(
+          whyLines,
+          { yPercent: 0, duration: 0.5, stagger: 0.09, ease: "power4.out" },
+          1.52
+        );
+
+      // "Why waste time?" — question marks keep multiplying with scroll.
+      marks.forEach((mark, i) => {
+        tl.to(
+          mark,
+          {
+            width: () => measureMarkWidth(mark),
+            autoAlpha: 1,
+            duration: 0.24,
+            ease: "power2.out",
+          },
+          2.3 + i * 0.075
+        );
+      });
+
+      // 3 — Call me now: floating glossy tiles settle in around the promise.
+      tl.to(whyScene, { autoAlpha: 0, y: -60, scale: 0.985, duration: 0.42, ease: "power2.in" }, 4.05)
+        .to(callScene, { autoAlpha: 1, duration: 0.01 }, 4.32)
+        .to(
+          callLines,
+          { yPercent: 0, duration: 0.56, stagger: 0.1, ease: "power4.out" },
+          4.38
+        )
+        .to(
+          floatInners,
+          { scale: 1, autoAlpha: 1, rotate: 0, duration: 0.5, stagger: 0.07, ease: "back.out(1.7)" },
+          4.45
+        )
+        .to(
+          floats,
+          {
+            y: (i: number, el: Element) => Number((el as HTMLElement).dataset.drift ?? 0) * -70,
+            duration: 3.1,
+            ease: "none",
+          },
+          5.0
+        )
+        .to({}, { duration: 0.1 }, 8.1);
+    },
+    { scope: ref, dependencies: [locale] }
+  );
+
+  function handleContactClick(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    scrollToHash("#contact");
+  }
+
+  const whatRows = [
+    {
+      key: "what",
+      src: "/assets/showcase/service-w.webp",
+      glow: "rgba(37, 99, 235, 0.55)",
+      words: t.process.what,
+      accent: false,
+    },
+    {
+      key: "how",
+      src: "/assets/showcase/service-h.webp",
+      glow: "rgba(34, 211, 238, 0.45)",
+      words: [t.process.how],
+      accent: true,
+    },
+  ] as const;
+
+  return (
+    <section
+      ref={ref}
+      id="process"
+      aria-labelledby="process-heading"
+      className="process-runway relative isolate overflow-x-clip bg-[#05070d]"
+    >
+      <div data-process-pin className="process-sticky">
+        <h2 id="process-heading" className="sr-only">
+          {t.process.aria}
+        </h2>
+
+        {/* Dark ambient glow */}
+        <div data-proc-dark aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_60%_at_18%_45%,rgba(20,92,255,0.24),transparent_65%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_45%_50%_at_82%_60%,rgba(34,211,238,0.12),transparent_65%)]" />
+        </div>
+
+        {/* Paper backdrop, revealed as the stage flips */}
+        <div data-proc-light aria-hidden className="process-light pointer-events-none absolute inset-0 opacity-0">
+          <div className="absolute inset-0 bg-[#f4f7fb]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_45%,rgba(255,255,255,0.9),transparent_70%)]" />
+          <span className="absolute -start-[8%] top-[6%] select-none font-sans text-[46vw] font-black leading-none text-[#0c1222]/[0.035]">
+            W
+          </span>
+          <span className="absolute -end-[6%] bottom-[-12%] select-none font-sans text-[40vw] font-black leading-none text-[#0c1222]/[0.03]">
+            H
+          </span>
+        </div>
+
+        {/* Scene 1 — What will we do? / How? */}
+        <div
+          data-proc-scene="what"
+          className="process-scene absolute inset-0 z-10 flex items-center"
+        >
+          <Container>
+            <div dir="ltr" className="flex flex-col items-start gap-5 sm:gap-8">
+              {whatRows.map((row) => (
+                <div key={row.key} className="flex items-center gap-4 sm:gap-8">
+                  <span className="relative size-[clamp(3.6rem,12vw,8.25rem)] shrink-0">
+                    <span
+                      data-proc-glow
+                      aria-hidden="true"
+                      className="absolute -inset-1 rounded-full blur-2xl"
+                      style={{ backgroundColor: row.glow }}
+                    />
+                    <span
+                      data-proc-tile
+                      className="relative block size-full will-change-transform"
+                    >
+                      <Image
+                        src={row.src}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 64px, 132px"
+                        className="object-contain drop-shadow-[0_18px_30px_rgba(0,0,0,0.55)]"
+                        draggable={false}
+                      />
+                    </span>
+                  </span>
+                  <p className="min-w-0 font-display text-[clamp(2.15rem,8.4vw,7.4rem)] font-bold leading-[1.14] rtl:leading-[1.3]">
+                    <span
+                      dir={dir}
+                      className="inline-flex flex-wrap items-baseline gap-x-[0.26em]"
+                    >
+                      {row.words.map((word, wi) => (
+                        <span
+                          key={`${row.key}-${wi}`}
+                          className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom"
+                        >
+                          <span
+                            data-proc-word
+                            dir={dir}
+                            className={clsx(
+                              "inline-block will-change-transform",
+                              row.accent
+                                ? "bg-gradient-to-r from-[#9cc2ff] via-[#5b8cff] to-[#33d6f5] bg-clip-text text-transparent rtl:bg-gradient-to-l"
+                                : "text-white"
+                            )}
+                          >
+                            {word}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Container>
+        </div>
+
+        {/* Scene 2 — Why waste time? (question marks multiply with scroll) */}
+        <div
+          data-proc-scene="why"
+          style={{ visibility: "hidden", opacity: 0 }}
+          className="process-scene absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
+        >
+          <Container>
+            <div dir={dir} className="flex flex-col items-center text-center">
+              <span className="-mb-[0.14em] block overflow-hidden pb-[0.14em]">
+                <span
+                  data-proc-why-line
+                  className="block font-display text-[clamp(2.25rem,9vw,8.4rem)] font-bold leading-[1.18] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.32]"
+                >
+                  {t.process.why[0]}
+                </span>
+              </span>
+              <div className="mt-1 flex items-baseline justify-center whitespace-nowrap sm:mt-2">
+                <span className="-mb-[0.16em] inline-block overflow-hidden pb-[0.16em] align-bottom">
+                  <span
+                    data-proc-why-line
+                    className="inline-flex items-baseline font-display text-[clamp(2.25rem,9vw,8.4rem)] font-bold leading-[1.18] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.32]"
+                  >
+                    <span>{t.process.why[1]}</span>
+                    <span>{t.process.mark}</span>
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex items-baseline font-display text-[clamp(2.25rem,9vw,8.4rem)] font-bold leading-[1.18] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.32]"
+                >
+                  {Array.from({ length: MAX_MARKS }).map((_, i) => (
+                    <span
+                      key={i}
+                      data-proc-mark
+                      className="process-mark inline-block overflow-hidden"
+                    >
+                      {t.process.mark}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            </div>
+          </Container>
+        </div>
+
+        {/* Scene 3 — Call me now + drifting glossy icons */}
+        <div
+          data-proc-scene="call"
+          style={{ visibility: "hidden", opacity: 0 }}
+          className="process-scene absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {floatingIcons.map((icon) => (
+              <div
+                key={icon.src}
+                data-proc-float
+                data-drift={icon.drift}
+                className={clsx("absolute", icon.className)}
+                style={{ rotate: `${icon.rot}deg` } as CSSProperties}
+              >
+                <span data-proc-float-inner className="block size-full will-change-transform">
+                  <Image
+                    src={icon.src}
+                    alt=""
+                    width={128}
+                    height={128}
+                    sizes="80px"
+                    className="size-full object-contain drop-shadow-[0_16px_26px_rgba(15,23,42,0.28)]"
+                    draggable={false}
+                  />
+                </span>
+              </div>
+            ))}
+          </div>
+          <Container className="relative z-10">
+            <div dir={dir} className="mx-auto flex max-w-5xl flex-col items-center text-center">
+              <span className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
+                <span data-proc-call-line className="block">
+                  <a
+                    href="#contact"
+                    onClick={handleContactClick}
+                    aria-label={t.process.callAria}
+                    className="group pointer-events-auto inline-flex items-center justify-center gap-[0.16em] font-display text-[clamp(2.4rem,8vw,6.8rem)] font-bold leading-[1.14] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.3]"
+                  >
+                    <span className="relative">
+                      {t.process.call[0]}
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 -bottom-[0.08em] h-[0.07em] origin-center scale-x-100 rounded-full bg-[#145cff] opacity-35 transition-all duration-500 group-hover:scale-x-100 group-hover:opacity-100 group-focus-visible:opacity-100"
+                      />
+                    </span>
+                    <ArrowDown
+                      aria-hidden="true"
+                      strokeWidth={2.2}
+                      className="size-[0.46em] shrink-0 text-[#145cff] transition-transform duration-500 group-hover:translate-y-[0.12em]"
+                    />
+                  </a>
+                </span>
+              </span>
+              <span className="mt-2 block overflow-hidden pb-[0.14em] sm:mt-3">
+                <span
+                  data-proc-call-line
+                  className="block font-display text-[clamp(1.7rem,6.2vw,5.4rem)] font-bold leading-[1.18] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.34]"
+                >
+                  {t.process.call[1]}
+                </span>
+              </span>
+            </div>
+          </Container>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
@@ -70,7 +70,7 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 }
 
 const SPEECH_PATH_RE =
-  /\/(?:projects(?:\/[a-z0-9-]+)?|resume\.pdf|start|#(?:work|about|expertise|journey|contact))/gi;
+  /\/(?:projects(?:\/[a-z0-9-]+)?|resume\.pdf|start|#(?:work|about|folders|journey|process|contact))/gi;
 const SPEECH_EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu;
 
 /** Turns a reply into clean spoken text: no markdown, links, paths, or emoji. */
@@ -102,7 +102,7 @@ const LINK_CLASS =
   "font-medium text-[#9db9ff] underline decoration-[#9db9ff]/35 underline-offset-2 transition-colors hover:text-white break-words";
 
 const TOKEN_RE =
-  /(\*\*[^*\n]+\*\*|https?:\/\/[^\s)]+|\/(?:projects(?:\/[a-z0-9-]+)?|resume\.pdf|start|#(?:work|about|expertise|journey|contact))|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/gi;
+  /(\*\*[^*\n]+\*\*|https?:\/\/[^\s)]+|\/(?:projects(?:\/[a-z0-9-]+)?|resume\.pdf|start|#(?:work|about|folders|journey|process|contact))|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/gi;
 
 /** Lightweight renderer for assistant replies: **bold**, links, paths, and emails. */
 function FormattedText({ text, onNavigate }: { text: string; onNavigate: () => void }) {

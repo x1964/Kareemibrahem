@@ -38,6 +38,16 @@ type Dictionary = {
     description: string;
     blurbs: string[];
     note: string;
+    close: string;
+  };
+  process: {
+    aria: string;
+    what: [string, string];
+    how: string;
+    why: [string, string];
+    mark: string;
+    call: [string, string];
+    callAria: string;
   };
   journey: {
     eyebrow: string;
@@ -200,6 +210,16 @@ const en: Dictionary = {
       "Security, testing, and practical AI.",
     ],
     note: "* Proficiency reflects hands-on product work — this is a working stack, not a list of every technology I've touched.",
+    close: "Close",
+  },
+  process: {
+    aria: "What will we do, and how?",
+    what: ["What will", "we do?"],
+    how: "How?",
+    why: ["Why waste", "time"],
+    mark: "?",
+    call: ["Call me now", "and let's dot the i's."],
+    callAria: "Call me now — jump to the contact section",
   },
   journey: {
     eyebrow: "Journey & Education",
@@ -405,6 +425,16 @@ const ar: Dictionary = {
       "أمان واختبارات وذكاء اصطناعي عملي.",
     ],
     note: "* تعكس الخبرات العمل العملي على المنتجات، وليست قائمة بكل التقنيات التي جرّبتها.",
+    close: "إغلاق",
+  },
+  process: {
+    aria: "هنعمل إيه وإزاي؟",
+    what: ["هنعمل", "إيه؟"],
+    how: "إزاي؟",
+    why: ["ليه نضيع", "وقت"],
+    mark: "؟",
+    call: ["كلمني دلوقتي", "ونحط النقط عالحروف."],
+    callAria: "كلمني دلوقتي — انتقل إلى قسم التواصل",
   },
   journey: {
     eyebrow: "الرحلة والتعليم",

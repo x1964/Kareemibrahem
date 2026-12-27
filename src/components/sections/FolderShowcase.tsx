@@ -1,14 +1,17 @@
 "use client";
 
-import { useId, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { clsx } from "clsx";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
+import { SkillTile } from "@/components/ui/SkillTile";
+import { skillCategories } from "@/data/skills";
 import { scrollToHash } from "@/lib/scroll";
 import { useLocale } from "@/lib/i18n";
+import { ToolsFolderDialog } from "./ToolsFolderDialog";
 
 /** Folder silhouettes lifted from the source assets (340 × 272 back, 340 × 198 front). */
 const BACK_PATH =
@@ -33,16 +36,8 @@ function FolderClipDefs() {
   );
 }
 
-const stack = ["Next.js", "React", "PostgreSQL", "Drizzle", "Flutter", "Cloudflare"] as const;
-
-const stackLogos = [
-  { name: "Next.js", src: "/assets/folders/logos/nextjs.svg", color: "#ffffff" },
-  { name: "React", src: "/assets/folders/logos/react.svg", color: "#61dafb" },
-  { name: "PostgreSQL", src: "/assets/folders/logos/postgresql.svg", color: "#7ea8ff" },
-  { name: "Drizzle", src: "/assets/folders/logos/drizzle.svg", color: "#c6f24e" },
-  { name: "Flutter", src: "/assets/folders/logos/flutter.svg", color: "#54c5f8" },
-  { name: "Cloudflare", src: "/assets/folders/logos/cloudflare.svg", color: "#f6821f" },
-] as const;
+/** Every skill from the old Expertise section, in display order, for the Tools folder. */
+const allSkills = skillCategories.flatMap((category) => category.items);
 
 // Resting positions keep every tile safely inside the back silhouette; on hover
 // they fan up out of the pocket like a macOS Dock.
@@ -54,20 +49,6 @@ const fanIcons = [
   { src: "/assets/folders/glossy-flutter.webp", r: 6, lift: 5.15, top: 11.2 },
   { src: "/assets/folders/glossy-cloudflare.webp", r: 11, lift: 5.8, top: 12.0 },
 ] as const;
-
-function maskStyle(src: string, color: string): CSSProperties {
-  return {
-    backgroundColor: color,
-    WebkitMaskImage: `url(${src})`,
-    maskImage: `url(${src})`,
-    WebkitMaskRepeat: "no-repeat",
-    maskRepeat: "no-repeat",
-    WebkitMaskPosition: "center",
-    maskPosition: "center",
-    WebkitMaskSize: "contain",
-    maskSize: "contain",
-  };
-}
 
 type DockMotionInput = {
   restR?: number;
@@ -118,21 +99,22 @@ function dockMotion({
 type FolderCardProps = {
   tone: "dark" | "light";
   silk?: 1 | 2 | 3;
-  href: string;
+  href?: string;
+  onOpen?: () => void;
   ariaLabel: string;
   delay?: number;
   peek: ReactNode;
   front: ReactNode;
 };
 
-function FolderCard({ tone, silk, href, ariaLabel, delay = 0, peek, front }: FolderCardProps) {
+function FolderCard({ tone, silk, href, onOpen, ariaLabel, delay = 0, peek, front }: FolderCardProps) {
   const { locale } = useLocale();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const rimId = `folder-rim-${uid}`;
   const light = tone === "light";
 
   /** macOS-Dock proximity: items near the cursor magnify and lift, then settle back. */
-  function handlePointerMove(event: PointerEvent<HTMLAnchorElement>) {
+  function handlePointerMove(event: PointerEvent<HTMLElement>) {
     const el = event.currentTarget;
     const rect = el.getBoundingClientRect();
     if (!rect.width || event.pointerType === "touch") return;
@@ -155,7 +137,7 @@ function FolderCard({ tone, silk, href, ariaLabel, delay = 0, peek, front }: Fol
     });
   }
 
-  function handlePointerLeave(event: PointerEvent<HTMLAnchorElement>) {
+  function handlePointerLeave(event: PointerEvent<HTMLElement>) {
     event.currentTarget.querySelectorAll<HTMLElement>("[data-dock-item]").forEach((item) => {
       item.style.removeProperty("--dock-y");
       item.style.removeProperty("--dock-r");
@@ -163,26 +145,15 @@ function FolderCard({ tone, silk, href, ariaLabel, delay = 0, peek, front }: Fol
     });
   }
 
-  return (
-    <Reveal delay={delay} className="mx-auto w-full max-w-[360px]">
-      <Link
-        href={href}
-        dir={locale === "ar" ? "rtl" : "ltr"}
-        onClick={(event) => {
-          if (!href.startsWith("#")) return;
-          event.preventDefault();
-          scrollToHash(href);
-        }}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        aria-label={ariaLabel}
-        className={clsx(
-          "folder-card group/folder relative z-0 block aspect-[340/272] w-full select-none transition-transform duration-500 ease-out [container-type:inline-size] will-change-transform hover:z-30 hover:-translate-y-1.5 focus-visible:z-30 focus-visible:outline-2 focus-visible:outline-offset-[6px]",
-          light
-            ? "drop-shadow-[0_22px_30px_rgba(2,6,23,0.4)] focus-visible:outline-accent"
-            : "drop-shadow-[0_24px_34px_rgba(0,0,0,0.55)] focus-visible:outline-[#8fb0ff]"
-        )}
-      >
+  const cardClassName = clsx(
+    "folder-card group/folder relative z-0 block aspect-[340/272] w-full select-none text-start transition-transform duration-500 ease-out [container-type:inline-size] will-change-transform hover:z-30 hover:-translate-y-1.5 focus-visible:z-30 focus-visible:outline-2 focus-visible:outline-offset-[6px]",
+    light
+      ? "drop-shadow-[0_22px_30px_rgba(2,6,23,0.4)] focus-visible:outline-accent"
+      : "drop-shadow-[0_24px_34px_rgba(0,0,0,0.55)] focus-visible:outline-[#8fb0ff]"
+  );
+
+  const content = (
+    <>
         {/* Back panel — opaque silk or matte dark board */}
         <div
           aria-hidden
@@ -289,7 +260,41 @@ function FolderCard({ tone, silk, href, ariaLabel, delay = 0, peek, front }: Fol
           </defs>
           <path d={FRONT_PATH} fill="none" stroke={`url(#${rimId})`} strokeWidth={1.6} />
         </svg>
-      </Link>
+    </>
+  );
+
+  return (
+    <Reveal delay={delay} className="mx-auto w-full max-w-[360px]">
+      {onOpen ? (
+        <button
+          type="button"
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          onClick={onOpen}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          aria-haspopup="dialog"
+          aria-label={ariaLabel}
+          className={cardClassName}
+        >
+          {content}
+        </button>
+      ) : (
+        <Link
+          href={href ?? "#"}
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          onClick={(event) => {
+            if (!href || !href.startsWith("#")) return;
+            event.preventDefault();
+            scrollToHash(href);
+          }}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          aria-label={ariaLabel}
+          className={cardClassName}
+        >
+          {content}
+        </Link>
+      )}
     </Reveal>
   );
 }
@@ -340,7 +345,7 @@ function IconFan() {
               } as CSSProperties
             }
           >
-            <div className="size-full overflow-hidden rounded-[24%] shadow-[0_1.6cqw_2.8cqw_rgba(0,0,0,0.5)] ring-1 ring-white/[0.08]">
+            <div className="folder-dock-inner size-full overflow-hidden rounded-[24%] shadow-[0_1.6cqw_2.8cqw_rgba(0,0,0,0.5)] ring-1 ring-white/[0.08]">
               <Image
                 src={icon.src}
                 alt=""
@@ -358,38 +363,29 @@ function IconFan() {
   );
 }
 
-function ToolsFront({ title }: { title: string }) {
+function ToolsFront({ title, ariaLabel }: { title: string; ariaLabel: string }) {
   return (
-    <div className="relative flex h-full flex-col px-[5.2cqw] pb-[5cqw] pt-[13.6cqw]">
+    <div className="relative flex h-full flex-col px-[5.2cqw] pb-[4cqw] pt-[11.4cqw]">
       <OpenChip tone="dark" />
-      <h3 className="text-start font-display text-[6.3cqw] font-bold leading-[1.32] tracking-[-0.01em] text-white">
+      <h3 className="text-start font-display text-[5.4cqw] font-bold leading-[1.25] tracking-[-0.01em] text-white">
         {title}
       </h3>
-      <ul dir="ltr" className="mt-[2.5cqw] flex flex-wrap justify-start gap-[1.3cqw]">
-        {stack.map((name) => (
-          <li
-            key={name}
-            className="rounded-full border border-white/[0.09] bg-[#171c26] px-[2.5cqw] py-[1.35cqw] text-[3.05cqw] font-medium leading-none text-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-          >
-            {name}
+      <ul
+        dir="ltr"
+        aria-label={ariaLabel}
+        className="tools-skill-grid mt-[1.7cqw] grid grid-cols-8 gap-[0.9cqw]"
+      >
+        {allSkills.map((name, i) => (
+          <li key={name} className="skill-item aspect-square min-w-0">
+            <SkillTile
+              name={name}
+              index={i}
+              showTip={false}
+              tileClassName="aspect-square w-full"
+            />
           </li>
         ))}
       </ul>
-      <div className="mt-auto flex justify-start">
-        <span
-          dir="ltr"
-          className="inline-flex items-center gap-[1.1cqw] rounded-full border border-white/[0.08] bg-[#07090d] px-[1.7cqw] py-[1.4cqw] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-        >
-          {stackLogos.map((logo) => (
-            <span
-              key={logo.name}
-              className="flex size-[6cqw] items-center justify-center rounded-full border border-white/[0.06] bg-[#141922]"
-            >
-              <span aria-hidden className="block size-[3.1cqw]" style={maskStyle(logo.src, logo.color)} />
-            </span>
-          ))}
-        </span>
-      </div>
     </div>
   );
 }
@@ -436,12 +432,14 @@ function ProjectPeek({ alt }: { alt: string }) {
         data-dock-item
         data-dock-spread="0.56"
         {...backSheet.data}
-        className="folder-dock absolute left-[6.8cqw] right-[5.4cqw] top-[10.4cqw] h-[38cqw] rounded-t-[2.8cqw] bg-[linear-gradient(180deg,#ffffff_0%,#edf2f9_100%)] shadow-[0_1.4cqw_2.6cqw_rgba(15,23,42,0.10)] ring-1 ring-white"
+        className="folder-dock absolute left-[6.8cqw] right-[5.4cqw] top-[10.4cqw] h-[38cqw]"
         style={backSheet.style}
       >
-        <div className="space-y-[1.2cqw] px-[3.2cqw] pt-[3cqw]">
-          <span className="block h-[1.3cqw] w-[38%] rounded-full bg-slate-900/10" />
-          <span className="block h-[1.3cqw] w-[55%] rounded-full bg-slate-900/[0.06]" />
+        <div className="folder-dock-inner size-full rounded-t-[2.8cqw] bg-[linear-gradient(180deg,#ffffff_0%,#edf2f9_100%)] shadow-[0_1.4cqw_2.6cqw_rgba(15,23,42,0.10)] ring-1 ring-white">
+          <div className="space-y-[1.2cqw] px-[3.2cqw] pt-[3cqw]">
+            <span className="block h-[1.3cqw] w-[38%] rounded-full bg-slate-900/10" />
+            <span className="block h-[1.3cqw] w-[55%] rounded-full bg-slate-900/[0.06]" />
+          </div>
         </div>
       </div>
       {/* Project screenshot preview */}
@@ -449,17 +447,19 @@ function ProjectPeek({ alt }: { alt: string }) {
         data-dock-item
         data-dock-spread="0.5"
         {...preview.data}
-        className="folder-dock absolute left-[8.8cqw] right-[7.4cqw] top-[11.8cqw] h-[40cqw] overflow-hidden rounded-t-[2.8cqw] bg-[#1a1410] shadow-[0_2.4cqw_5cqw_rgba(15,23,42,0.32)] ring-1 ring-black/25"
+        className="folder-dock absolute left-[8.8cqw] right-[7.4cqw] top-[11.8cqw] h-[40cqw]"
         style={preview.style}
       >
-        <Image
-          src="/assets/folders/project-peek.webp"
-          alt={alt}
-          fill
-          sizes="(max-width: 640px) 78vw, 290px"
-          className="object-cover object-top"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent" />
+        <div className="folder-dock-inner relative size-full overflow-hidden rounded-t-[2.8cqw] bg-[#1a1410] shadow-[0_2.4cqw_5cqw_rgba(15,23,42,0.32)] ring-1 ring-black/25">
+          <Image
+            src="/assets/folders/project-peek.webp"
+            alt={alt}
+            fill
+            sizes="(max-width: 640px) 78vw, 290px"
+            className="object-cover object-top"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent" />
+        </div>
       </div>
     </div>
   );
@@ -493,26 +493,30 @@ function PaperPeek({ title, flip = false }: { title: string; flip?: boolean }) {
         data-dock-item
         data-dock-spread="0.56"
         {...backSheet.data}
-        className="folder-dock absolute left-[6.8cqw] right-[5.4cqw] top-[10.4cqw] h-[34cqw] rounded-t-[2.8cqw] bg-[linear-gradient(180deg,#ffffff_0%,#eef2f8_100%)] shadow-[0_1.4cqw_2.6cqw_rgba(15,23,42,0.09)] ring-1 ring-white"
+        className="folder-dock absolute left-[6.8cqw] right-[5.4cqw] top-[10.4cqw] h-[34cqw]"
         style={backSheet.style}
       >
-        <div className="space-y-[1.2cqw] px-[3.2cqw] pt-[3cqw]">
-          <span className="block h-[1.3cqw] w-[42%] rounded-full bg-slate-900/10" />
-          <span className="block h-[1.3cqw] w-[30%] rounded-full bg-slate-900/[0.06]" />
+        <div className="folder-dock-inner size-full rounded-t-[2.8cqw] bg-[linear-gradient(180deg,#ffffff_0%,#eef2f8_100%)] shadow-[0_1.4cqw_2.6cqw_rgba(15,23,42,0.09)] ring-1 ring-white">
+          <div className="space-y-[1.2cqw] px-[3.2cqw] pt-[3cqw]">
+            <span className="block h-[1.3cqw] w-[42%] rounded-full bg-slate-900/10" />
+            <span className="block h-[1.3cqw] w-[30%] rounded-full bg-slate-900/[0.06]" />
+          </div>
         </div>
       </div>
       <div
         data-dock-item
         data-dock-spread="0.5"
         {...frontSheet.data}
-        className="folder-dock absolute left-[8.4cqw] right-[7cqw] top-[12.2cqw] h-[35cqw] rounded-t-[2.8cqw] bg-[linear-gradient(180deg,#ffffff_0%,#e9eff7_100%)] px-[3.2cqw] py-[3cqw] shadow-[0_2.2cqw_4.4cqw_rgba(15,23,42,0.16)] ring-1 ring-white"
+        className="folder-dock absolute left-[8.4cqw] right-[7cqw] top-[12.2cqw] h-[35cqw]"
         style={frontSheet.style}
       >
-        <p className="text-start font-display text-[3.55cqw] font-bold leading-[1.4] text-[#131c2b]">
-          {title}
-        </p>
-        <span aria-hidden className="mt-[2.2cqw] block h-[1.4cqw] w-[62%] rounded-full bg-slate-900/10" />
-        <span aria-hidden className="mt-[1.2cqw] block h-[1.4cqw] w-[38%] rounded-full bg-slate-900/[0.07]" />
+        <div className="folder-dock-inner size-full rounded-t-[2.8cqw] bg-[linear-gradient(180deg,#ffffff_0%,#e9eff7_100%)] px-[3.2cqw] py-[3cqw] shadow-[0_2.2cqw_4.4cqw_rgba(15,23,42,0.16)] ring-1 ring-white">
+          <p className="text-start font-display text-[3.55cqw] font-bold leading-[1.4] text-[#131c2b]">
+            {title}
+          </p>
+          <span aria-hidden className="mt-[2.2cqw] block h-[1.4cqw] w-[62%] rounded-full bg-slate-900/10" />
+          <span aria-hidden className="mt-[1.2cqw] block h-[1.4cqw] w-[38%] rounded-full bg-slate-900/[0.07]" />
+        </div>
       </div>
     </div>
   );
@@ -520,6 +524,7 @@ function PaperPeek({ title, flip = false }: { title: string; flip?: boolean }) {
 
 export function FolderShowcase() {
   const { t } = useLocale();
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   return (
     <section
@@ -538,11 +543,11 @@ export function FolderShowcase() {
         <div dir="ltr" className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4 xl:gap-x-5">
           <FolderCard
             tone="dark"
-            href="#expertise"
+            onOpen={() => setToolsOpen(true)}
             ariaLabel={t.folders.tools.aria}
             delay={0}
             peek={<IconFan />}
-            front={<ToolsFront title={t.folders.tools.title} />}
+            front={<ToolsFront title={t.folders.tools.title} ariaLabel={t.folders.tools.aria} />}
           />
           <FolderCard
             tone="light"
@@ -573,6 +578,7 @@ export function FolderShowcase() {
           />
         </div>
       </Container>
+      <ToolsFolderDialog open={toolsOpen} onClose={() => setToolsOpen(false)} />
     </section>
   );
 }
