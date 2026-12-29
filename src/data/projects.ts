@@ -14,6 +14,8 @@ export type Project = {
   status: ProjectStatus;
   website?: string;
   github?: string;
+  /** Real product screenshot (16:9). Falls back to the abstract placeholder when omitted. */
+  image?: string;
   tech: string[];
   features: string[];
   /** Per-project accent used only inside placeholder visuals. */
@@ -34,6 +36,7 @@ export const projects: Project[] = [
       "A bilingual educational platform developed for a client — independently designed, built, and deployed in approximately 2.5 weeks.",
     status: "Live",
     website: "https://narqaacademy.com/",
+    image: "/images/projects/narqa-academy.webp",
     tech: ["Next.js", "React", "TypeScript", "Supabase"],
     features: [
       "Authentication and role-based access",
@@ -93,6 +96,7 @@ export const projects: Project[] = [
       "An AI-powered educational platform that helps students learn directly from their own study materials — currently in beta.",
     status: "Beta",
     website: "https://edumindapp.vercel.app/",
+    image: "/images/projects/edumind.webp",
     tech: ["Next.js", "React", "TypeScript", "Supabase", "Gemini API"],
     features: [
       "Document uploads",
@@ -146,6 +150,7 @@ export const projects: Project[] = [
       "An interest-based platform designed to help people discover others and build real-world communities — now in early access.",
     status: "Early Access",
     website: "https://triblly.vercel.app/",
+    image: "/images/projects/tribbly.webp",
     github: "https://github.com/x1964/appTribly",
     tech: ["Next.js", "React", "Supabase", "PostgreSQL"],
     features: [
@@ -199,6 +204,7 @@ export const projects: Project[] = [
     status: "Live",
     website: "https://kernellz.vercel.app/",
     github: "https://github.com/x1964/KernellZ",
+    image: "/images/projects/kernellz.webp",
     tech: ["Next.js", "React", "TypeScript", "Supabase", "PostgreSQL", "Tailwind CSS"],
     features: [
       "Bilingual marketing site (English + Arabic RTL)",

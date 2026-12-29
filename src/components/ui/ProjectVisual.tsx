@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import { clsx } from "clsx";
 import { Lock } from "lucide-react";
 
@@ -8,22 +9,93 @@ type ProjectVisualProps = {
   slug: string;
   className?: string;
   badge?: string;
+  /** Real product screenshot; when present it replaces the placeholder artwork. */
+  image?: string;
+  /** Live product URL, used for the browser address pill. */
+  url?: string;
+  sizes?: string;
 };
 
 const chartBars = [38, 54, 44, 68, 58, 84, 64, 92, 74];
 
+function hostnameFrom(url?: string) {
+  if (!url) return undefined;
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * Abstract stand-in artwork for projects — a clean browser-window
- * composition, NOT an actual product screenshot.
- * Replace with real screenshots when available.
+ * Project preview frame. Shows the real product screenshot when available,
+ * otherwise falls back to the labeled abstract placeholder artwork.
  */
 export function ProjectVisual({
   name,
   accent,
   slug,
   className,
-  badge = "Visual placeholder",
+  badge,
+  image,
+  url,
+  sizes,
 }: ProjectVisualProps) {
+  const host = hostnameFrom(url) ?? `${slug}.vercel.app`;
+
+  if (image) {
+    return (
+      <div
+        className={clsx(
+          "relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-fg/[0.07] bg-white shadow-[0_24px_60px_-32px_rgba(12,18,34,0.35)]",
+          className
+        )}
+        dir="ltr"
+        role="img"
+        aria-label={`${name} — ${badge ?? "screenshot"}`}
+      >
+        {/* Screenshot */}
+        <div className="absolute inset-0 bg-[#0b1220]">
+          <Image
+            src={image}
+            alt=""
+            fill
+            sizes={sizes ?? "(max-width: 640px) 92vw, (max-width: 1024px) 84vw, 620px"}
+            className="object-cover object-top"
+            draggable={false}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent"
+          />
+        </div>
+
+        {/* Browser chrome */}
+        <div className="absolute inset-x-0 top-0 z-10 flex h-10 items-center gap-2 border-b border-fg/[0.06] bg-white/88 px-4 backdrop-blur-md">
+          <span className="size-2.5 rounded-full bg-[#FF5F57]" />
+          <span className="size-2.5 rounded-full bg-[#FEBC2E]" />
+          <span className="size-2.5 rounded-full bg-[#28C840]" />
+          <span className="mx-auto flex h-6 w-full max-w-[250px] items-center justify-center gap-1.5 rounded-full border border-fg/[0.06] bg-fg/[0.03] px-3 text-[10px] font-medium text-fg-3">
+            <Lock className="size-2.5" aria-hidden />
+            <span className="truncate font-mono">{host}</span>
+          </span>
+          <span className="w-9" aria-hidden />
+        </div>
+
+        {/* Live screenshot label */}
+        {badge && (
+          <div
+            dir="auto"
+            className="absolute bottom-3 end-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-white shadow-sm backdrop-blur-md"
+          >
+            <span className="size-1.5 rounded-full" style={{ background: accent }} aria-hidden />
+            {badge}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className={clsx(
@@ -60,7 +132,7 @@ export function ProjectVisual({
         <span className="size-2.5 rounded-full bg-[#28C840]" />
         <span className="mx-auto flex h-6 w-full max-w-[250px] items-center justify-center gap-1.5 rounded-full border border-fg/[0.06] bg-fg/[0.03] px-3 text-[10px] font-medium text-fg-3">
           <Lock className="size-2.5" aria-hidden />
-          <span className="truncate font-mono">{slug}.vercel.app</span>
+          <span className="truncate font-mono">{host}</span>
         </span>
         <span className="w-9" aria-hidden />
       </div>
@@ -149,7 +221,7 @@ export function ProjectVisual({
       {/* Placeholder label — intentionally explicit */}
       <div className="absolute bottom-3 end-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-fg/[0.08] bg-white/90 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-fg-3 shadow-sm backdrop-blur-sm">
         <span className="size-1.5 rounded-full" style={{ background: accent }} aria-hidden />
-        {badge}
+        {badge ?? "Visual placeholder"}
       </div>
     </div>
   );

@@ -153,7 +153,10 @@ export function ProjectCard({
                 name={project.name}
                 accent={project.accent}
                 slug={project.slug}
-                badge={isAr ? "عنصر توضيحي" : "Visual placeholder"}
+                image={project.image}
+                url={project.website}
+                badge={project.image ? t.work.preview : isAr ? "عنصر توضيحي" : "Visual placeholder"}
+                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 84vw, 620px"
                 className="transition-transform duration-700 ease-out group-hover:scale-[1.018]"
               />
             </div>

@@ -30,7 +30,7 @@ type Dictionary = {
     values: string[];
     quote: string;
   };
-  work: { eyebrow: string; title: ReactNode; description: string; study: string; view: string };
+  work: { eyebrow: string; title: ReactNode; description: string; study: string; view: string; preview: string };
   expertise: {
     eyebrow: string;
     title: ReactNode;
@@ -101,6 +101,7 @@ type Dictionary = {
     previous: string;
     next: string;
     placeholder: string;
+    screenshot: string;
   };
   notFound: { code: string; title: string; body: string; back: string };
   assistant: {
@@ -141,7 +142,7 @@ type Dictionary = {
     aria: string;
     open: string;
     tools: { title: string; aria: string };
-    projects: { title: string; subtitle: string; alt: string; peek: string };
+    projects: { title: string; subtitle: string; peek: string };
     results: { title: string; subtitle: string; peek: string; aria: string };
     idea: { title: string; subtitle: string; peek: string; aria: string };
   };
@@ -190,6 +191,7 @@ const en: Dictionary = {
     description: "A selection of projects spanning client work, AI-powered products, and community platforms — each taken from idea to deployed product.",
     study: "Case study",
     view: "View project",
+    preview: "Live screenshot",
   },
   expertise: {
     eyebrow: "Technical Expertise",
@@ -255,6 +257,7 @@ const en: Dictionary = {
     previous: "Previous",
     next: "Next",
     placeholder: "Placeholder visuals — replace with real screenshots when available.",
+    screenshot: "A real screenshot from the live site.",
   },
   notFound: {
     code: "404",
@@ -310,8 +313,7 @@ const en: Dictionary = {
     },
     projects: {
       title: "Projects",
-      subtitle: "Open the folder — see the details.",
-      alt: "Preview of a client project — history learning platform",
+      subtitle: "Hover and the screenshots spread out side by side — click for details.",
       peek: "Solutions that fit your business",
     },
     results: {
@@ -395,6 +397,7 @@ const ar: Dictionary = {
     description: "مجموعة من المشاريع في عملاء حقيقيين ومنتجات ذكاء اصطناعي ومنصات مجتمعية، بدأت من الفكرة ووصلت إلى إطلاق كامل.",
     study: "دراسة حالة",
     view: "عرض المشروع",
+    preview: "لقطة من الموقع",
   },
   expertise: {
     eyebrow: "الخبرات التقنية",
@@ -460,6 +463,7 @@ const ar: Dictionary = {
     previous: "السابق",
     next: "التالي",
     placeholder: "صور توضيحية مؤقتة — تُستبدل بلقطات حقيقية عند توفرها.",
+    screenshot: "لقطة حقيقية من الموقع المباشر.",
   },
   notFound: {
     code: "٤٠٤",
@@ -515,8 +519,7 @@ const ar: Dictionary = {
     },
     projects: {
       title: "المشاريع",
-      subtitle: "افتح الفولدر، شوف التفاصيل.",
-      alt: "لمحة من مشروع عميل — منصة تعليمية",
+      subtitle: "مرّر على الفولدر والصور تطلع جنب بعض — اضغط للتفاصيل.",
       peek: "حلول تناسب أعمالك",
     },
     results: {

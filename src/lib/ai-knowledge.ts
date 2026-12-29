@@ -225,7 +225,7 @@ ${skillsAr}
 ${projectDetails}
 
 ### Site note
-- Project visuals on the portfolio are deliberately labeled placeholder artwork, not real product screenshots.
+- Project visuals use real product screenshots (the live sites' homepages) for all four projects — Narqa Academy, EduMind, Tribblly, and KernellZ. ProjectVisual.tsx still falls back to labeled placeholder artwork if a future project has no screenshot yet.
 - The portfolio is bilingual (Arabic RTL + English LTR) and includes this AI assistant.
 
 ### Suggested next steps to offer visitors

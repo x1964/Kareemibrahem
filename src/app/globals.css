@@ -554,6 +554,123 @@ html.intro-pending .intro-overlay {
   transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Projects folder screenshot deck — peeks from the pocket, fans on hover. */
+.project-shot {
+  transform: translate3d(0, 0, 0) rotate(var(--shot-rest-r, 0deg));
+  transform-origin: 50% 100%;
+  transition: transform 0.62s cubic-bezier(0.22, 1.25, 0.36, 1);
+  will-change: transform;
+}
+
+@media (hover: hover) {
+  .folder-card:hover .project-shot {
+    transform: translate3d(var(--shot-x, 0cqw), var(--shot-y, 0cqw), 0) rotate(var(--shot-r, 0deg))
+      scale(var(--shot-s, 1));
+  }
+}
+
+.folder-card:focus-visible .project-shot {
+  transform: translate3d(var(--shot-x, 0cqw), var(--shot-y, 0cqw), 0) rotate(var(--shot-r, 0deg))
+    scale(var(--shot-s, 1));
+}
+
+/* Project screenshots burst out of the Projects folder and settle side by side
+   in a fan — every card starts at the folder's spot, then spreads out. */
+.projects-preview {
+  visibility: hidden;
+  transition: visibility 0s linear 0.48s;
+}
+
+.projects-preview[data-open="true"] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.projects-preview-backdrop {
+  opacity: 0;
+  transition: opacity 0.38s ease;
+}
+
+.projects-preview[data-open="true"] .projects-preview-backdrop {
+  opacity: 1;
+}
+
+.projects-fan {
+  --fan-w: min(460px, 35vw);
+  --fan-gap: 80%;
+  --fan-tilt: 4.5deg;
+  --fan-drop: 26px;
+  --fan-shrink: 0.045;
+}
+
+.projects-fan[data-count="4"] {
+  --fan-w: min(345px, 23.5vw);
+  --fan-gap: 98%;
+  --fan-tilt: 2.2deg;
+  --fan-drop: 10px;
+  --fan-shrink: 0.025;
+}
+
+.projects-fan-card {
+  --fan-x: calc(var(--off, 0) * var(--fan-gap));
+  --fan-r: calc(var(--off, 0) * var(--fan-tilt));
+  --fan-y: calc(var(--abs, 0) * var(--fan-drop));
+  --fan-s: calc(1 - var(--abs, 0) * var(--fan-shrink));
+  grid-area: 1 / 1;
+  width: var(--fan-w);
+  opacity: 0;
+  transform: translate3d(var(--from-x, 0px), var(--from-y, 0px), 0) scale(0.2) rotate(0deg);
+  transform-origin: 50% 55%;
+  transition:
+    transform 0.36s cubic-bezier(0.4, 0, 0.9, 0.6),
+    opacity 0.2s ease;
+  will-change: transform, opacity;
+}
+
+.projects-preview[data-open="true"] .projects-fan-card {
+  opacity: 1;
+  transform: translate3d(var(--fan-x, 0%), var(--fan-y, 0px), 0) rotate(var(--fan-r, 0deg))
+    scale(var(--fan-s, 1));
+  transition:
+    transform 0.72s cubic-bezier(0.2, 1.08, 0.34, 1) calc(var(--abs, 0) * 95ms + 40ms),
+    opacity 0.36s ease calc(var(--abs, 0) * 95ms + 40ms);
+}
+
+.projects-fan-card-inner {
+  animation: fan-float 5.8s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -1.9s);
+  animation-play-state: paused;
+}
+
+.projects-preview[data-open="true"] .projects-fan-card-inner {
+  animation-play-state: running;
+}
+
+@keyframes fan-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 720px) {
+  .projects-fan {
+    --fan-w: 44vw;
+    --fan-gap: 58%;
+    --fan-tilt: 3deg;
+    --fan-drop: 12px;
+  }
+  .projects-fan[data-count="4"] {
+    --fan-w: 34vw;
+    --fan-gap: 60%;
+    --fan-tilt: 2.2deg;
+    --fan-drop: 6px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .folder-card {
     transform: none !important;
@@ -572,6 +689,24 @@ html.intro-pending .intro-overlay {
   }
   .folder-sheen {
     display: none;
+  }
+  .project-shot,
+  .folder-card:hover .project-shot,
+  .folder-card:focus-visible .project-shot {
+    transform: none !important;
+    transition: none !important;
+  }
+  .projects-preview-backdrop {
+    transition: none !important;
+  }
+  .projects-fan-card,
+  .projects-preview[data-open="true"] .projects-fan-card {
+    transform: translate3d(var(--fan-x, 0%), var(--fan-y, 0px), 0) rotate(var(--fan-r, 0deg))
+      scale(var(--fan-s, 1)) !important;
+    transition: opacity 0.01s linear !important;
+  }
+  .projects-fan-card-inner {
+    animation: none !important;
   }
 }
 

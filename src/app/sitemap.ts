@@ -1,15 +1,14 @@
 import type { MetadataRoute } from "next";
 import { projects } from "@/data/projects";
-
-const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://kareem-ibrahem.vercel.app").replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: baseUrl, changeFrequency: "monthly", priority: 1 },
-    { url: `${baseUrl}/projects`, changeFrequency: "monthly", priority: 0.9 },
-    { url: `${baseUrl}/start`, changeFrequency: "monthly", priority: 0.9 },
-    ...projects.map((p) => ({
-      url: `${baseUrl}/projects/${p.slug}`,
+    { url: `${SITE_URL}/`, changeFrequency: "monthly", priority: 1 },
+    { url: `${SITE_URL}/projects`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${SITE_URL}/start`, changeFrequency: "monthly", priority: 0.9 },
+    ...projects.map((project) => ({
+      url: `${SITE_URL}/projects/${project.slug}`,
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),

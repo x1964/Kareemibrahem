@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -8,6 +9,8 @@ import { clsx } from "clsx";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { SkillTile } from "@/components/ui/SkillTile";
+import { projects } from "@/data/projects";
+import { projectsAr } from "@/data/projects.ar";
 import { skillCategories } from "@/data/skills";
 import { scrollToHash } from "@/lib/scroll";
 import { useLocale } from "@/lib/i18n";
@@ -38,6 +41,38 @@ function FolderClipDefs() {
 
 /** Every skill from the old Expertise section, in display order, for the Tools folder. */
 const allSkills = skillCategories.flatMap((category) => category.items);
+
+type GalleryShot = {
+  src: string;
+  name: string;
+  slug: string;
+  host: string;
+  tagline: string;
+  taglineAr?: string;
+};
+
+/** Real product screenshots shown in the Projects folder hover preview. */
+const galleryShots: GalleryShot[] = projects.flatMap((project) => {
+  if (!project.image) return [];
+  let host = `${project.slug}.vercel.app`;
+  if (project.website) {
+    try {
+      host = new URL(project.website).hostname.replace(/^www\./, "");
+    } catch {
+      // keep fallback host
+    }
+  }
+  return [
+    {
+      src: project.image,
+      name: project.name,
+      slug: project.slug,
+      host,
+      tagline: project.tagline,
+      taglineAr: projectsAr[project.slug]?.tagline,
+    },
+  ];
+});
 
 // Resting positions keep every tile safely inside the back silhouette; on hover
 // they fan up out of the pocket like a macOS Dock.
@@ -101,13 +136,25 @@ type FolderCardProps = {
   silk?: 1 | 2 | 3;
   href?: string;
   onOpen?: () => void;
+  /** Lets the Projects preview know when its folder is hovered or keyboard-focused. */
+  onPreviewHover?: (hovering: boolean, rect?: DOMRect) => void;
   ariaLabel: string;
   delay?: number;
   peek: ReactNode;
   front: ReactNode;
 };
 
-function FolderCard({ tone, silk, href, onOpen, ariaLabel, delay = 0, peek, front }: FolderCardProps) {
+function FolderCard({
+  tone,
+  silk,
+  href,
+  onOpen,
+  onPreviewHover,
+  ariaLabel,
+  delay = 0,
+  peek,
+  front,
+}: FolderCardProps) {
   const { locale } = useLocale();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const rimId = `folder-rim-${uid}`;
@@ -137,12 +184,18 @@ function FolderCard({ tone, silk, href, onOpen, ariaLabel, delay = 0, peek, fron
     });
   }
 
+  function handlePointerEnter(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType === "touch") return;
+    onPreviewHover?.(true, event.currentTarget.getBoundingClientRect());
+  }
+
   function handlePointerLeave(event: PointerEvent<HTMLElement>) {
     event.currentTarget.querySelectorAll<HTMLElement>("[data-dock-item]").forEach((item) => {
       item.style.removeProperty("--dock-y");
       item.style.removeProperty("--dock-r");
       item.style.removeProperty("--dock-s");
     });
+    onPreviewHover?.(false);
   }
 
   const cardClassName = clsx(
@@ -270,8 +323,13 @@ function FolderCard({ tone, silk, href, onOpen, ariaLabel, delay = 0, peek, fron
           type="button"
           dir={locale === "ar" ? "rtl" : "ltr"}
           onClick={onOpen}
+          onPointerEnter={handlePointerEnter}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
+          onFocus={(event) =>
+            onPreviewHover?.(true, event.currentTarget.getBoundingClientRect())
+          }
+          onBlur={() => onPreviewHover?.(false)}
           aria-haspopup="dialog"
           aria-label={ariaLabel}
           className={cardClassName}
@@ -287,8 +345,13 @@ function FolderCard({ tone, silk, href, onOpen, ariaLabel, delay = 0, peek, fron
             event.preventDefault();
             scrollToHash(href);
           }}
+          onPointerEnter={handlePointerEnter}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
+          onFocus={(event) =>
+            onPreviewHover?.(true, event.currentTarget.getBoundingClientRect())
+          }
+          onBlur={() => onPreviewHover?.(false)}
           aria-label={ariaLabel}
           className={cardClassName}
         >
@@ -404,36 +467,33 @@ function GlassFront({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-function ProjectPeek({ alt }: { alt: string }) {
+/** Mini screenshot deck peeking out of the Projects folder pocket. */
+function ProjectPeek({ items }: { items: GalleryShot[] }) {
+  const count = items.length;
+  if (!count) return null;
+  const safeActive = 0;
+  const half = Math.floor(count / 2);
+
   const backSheet = dockMotion({
     restR: -2.2,
-    hoverR: -3.6,
-    lift: 3.8,
-    hoverScale: 1.02,
-    scale: 0.03,
-    extraLift: 0.8,
-    tilt: -0.6,
+    hoverR: -3.2,
+    lift: 8.4,
+    hoverScale: 1.01,
+    scale: 0.02,
+    extraLift: 0.6,
+    tilt: -0.5,
     index: 0,
   });
-  const preview = dockMotion({
-    restR: 1.6,
-    hoverR: 2.4,
-    lift: 5.8,
-    hoverScale: 1.025,
-    scale: 0.05,
-    extraLift: 1.4,
-    tilt: 0.5,
-    index: 1,
-  });
+
   return (
     <div dir="ltr" className="absolute inset-0">
-      {/* Paper sheet behind the screenshot */}
+      {/* Paper sheet behind the screenshot deck */}
       <div
         data-dock-item
         data-dock-spread="0.56"
         {...backSheet.data}
         className="folder-dock absolute left-[6.8cqw] right-[5.4cqw] top-[10.4cqw] h-[38cqw]"
-        style={backSheet.style}
+        style={{ ...backSheet.style, zIndex: 1 }}
       >
         <div className="folder-dock-inner size-full rounded-t-[2.8cqw] bg-[linear-gradient(180deg,#ffffff_0%,#edf2f9_100%)] shadow-[0_1.4cqw_2.6cqw_rgba(15,23,42,0.10)] ring-1 ring-white">
           <div className="space-y-[1.2cqw] px-[3.2cqw] pt-[3cqw]">
@@ -442,26 +502,156 @@ function ProjectPeek({ alt }: { alt: string }) {
           </div>
         </div>
       </div>
-      {/* Project screenshot preview */}
-      <div
-        data-dock-item
-        data-dock-spread="0.5"
-        {...preview.data}
-        className="folder-dock absolute left-[8.8cqw] right-[7.4cqw] top-[11.8cqw] h-[40cqw]"
-        style={preview.style}
-      >
-        <div className="folder-dock-inner relative size-full overflow-hidden rounded-t-[2.8cqw] bg-[#1a1410] shadow-[0_2.4cqw_5cqw_rgba(15,23,42,0.32)] ring-1 ring-black/25">
-          <Image
-            src="/assets/folders/project-peek.webp"
-            alt={alt}
-            fill
-            sizes="(max-width: 640px) 78vw, 290px"
-            className="object-cover object-top"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent" />
+
+      {/* Screenshot deck — active image up front, neighbours fanned behind */}
+      {items.map((item, i) => {
+        const offset = ((((i - safeActive + half) % count) + count) % count) - half;
+        const dist = Math.abs(offset);
+        const isActive = offset === 0;
+        const lift = isActive ? -11.4 : -7.4 + Math.min(Math.max(dist - 1, 0), 1) * 0.9;
+        return (
+          <div
+            key={item.src}
+            data-active={isActive ? "true" : undefined}
+            className="project-shot absolute left-[8.8cqw] right-[7.4cqw] top-[11.8cqw] h-[40.5cqw]"
+            style={
+              {
+                zIndex: isActive ? 10 : 9 - dist,
+                "--shot-x": `${offset * 6.4}cqw`,
+                "--shot-y": `${lift}cqw`,
+                "--shot-r": `${offset * 7}deg`,
+                "--shot-s": isActive ? 1.045 : 0.9,
+                "--shot-rest-r": `${i % 2 === 0 ? -1.4 : 1.2}deg`,
+              } as CSSProperties
+            }
+          >
+            <div className="project-shot-inner relative size-full overflow-hidden rounded-t-[2.8cqw] bg-[#0f172a] shadow-[0_2.4cqw_5cqw_rgba(15,23,42,0.32)] ring-1 ring-black/25">
+              <Image
+                src={item.src}
+                alt=""
+                fill
+                sizes="(max-width: 640px) 76vw, 290px"
+                className="object-cover object-top"
+                draggable={false}
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent" />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+type PreviewOrigin = { x: number; y: number; width: number; vw: number; vh: number };
+
+/**
+ * All project screenshots burst out of the Projects folder and settle side by
+ * side in a spread fan — one card per project, only while hovered / focused.
+ */
+function ProjectsPreview({
+  items,
+  open,
+  origin,
+  locale,
+}: {
+  items: GalleryShot[];
+  open: boolean;
+  origin: PreviewOrigin | null;
+  locale: "ar" | "en";
+}) {
+  if (!items.length || typeof document === "undefined") return null;
+  const count = items.length;
+  const vw = origin?.vw ?? 1440;
+  const vh = origin?.vh ?? 900;
+  const dx = origin ? origin.x - vw / 2 : 0;
+  const dy = origin ? origin.y - vh / 2 : 0;
+
+  return createPortal(
+    <div
+      aria-hidden
+      data-open={open ? "true" : "false"}
+      className="projects-preview pointer-events-none fixed inset-0 z-[85]"
+    >
+      <div className="projects-preview-backdrop absolute inset-0 bg-[#020617]/72 backdrop-blur-[4px]" />
+      <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-8">
+        <div
+          dir="ltr"
+          data-count={Math.min(count, 4)}
+          className="projects-fan relative grid place-items-center"
+          style={
+            {
+              "--from-x": `${dx}px`,
+              "--from-y": `${dy}px`,
+            } as CSSProperties
+          }
+        >
+          {items.map((shot, i) => {
+            const offset = i - (count - 1) / 2;
+            const tagline = locale === "ar" ? shot.taglineAr ?? shot.tagline : shot.tagline;
+            return (
+              <div
+                key={shot.slug}
+                className="projects-fan-card"
+                style={
+                  {
+                    "--i": i,
+                    "--off": offset,
+                    "--abs": Math.abs(offset),
+                    zIndex: Math.round(10 - Math.abs(offset) * 2),
+                  } as CSSProperties
+                }
+              >
+                <div className="projects-fan-card-inner overflow-hidden rounded-[1.15rem] border border-white/12 bg-[#0a0f1c] shadow-[0_38px_90px_-26px_rgba(0,0,0,0.88)]">
+                  {/* Browser chrome */}
+                  <div className="flex h-9 items-center gap-1.5 border-b border-white/10 bg-white/[0.04] px-3.5">
+                    <span className="size-2 rounded-full bg-[#FF5F57]" />
+                    <span className="size-2 rounded-full bg-[#FEBC2E]" />
+                    <span className="size-2 rounded-full bg-[#28C840]" />
+                    <span className="mx-auto flex h-5 min-w-0 max-w-[62%] items-center justify-center rounded-full border border-white/10 bg-black/25 px-2.5 text-[10px] font-medium text-white/70">
+                      <span className="truncate font-mono">{shot.host}</span>
+                    </span>
+                    <span className="w-4 text-end font-mono text-[9px] text-white/35">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+
+                  {/* Screenshot */}
+                  <div className="relative aspect-video w-full overflow-hidden bg-[#0f172a]">
+                    <Image
+                      src={shot.src}
+                      alt=""
+                      fill
+                      sizes="(max-width: 1440px) 30vw, 460px"
+                      quality={88}
+                      className="object-cover object-top"
+                      draggable={false}
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent" />
+                  </div>
+
+                  {/* Caption */}
+                  <div className="flex items-baseline justify-between gap-3 px-5 py-3">
+                    <div className="min-w-0 text-start" dir="auto">
+                      <p className="truncate font-display text-[15px] font-semibold leading-tight text-white">
+                        {shot.name}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] leading-snug text-white/55">
+                        {tagline}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[9px] tracking-[0.18em] text-white/30">
+                      {String(i + 1).padStart(2, "0")}/{String(count).padStart(2, "0")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -523,8 +713,29 @@ function PaperPeek({ title, flip = false }: { title: string; flip?: boolean }) {
 }
 
 export function FolderShowcase() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [projectsHovered, setProjectsHovered] = useState(false);
+  const [previewOrigin, setPreviewOrigin] = useState<PreviewOrigin | null>(null);
+  const [previewMounted, setPreviewMounted] = useState(false);
+
+  function handleProjectsPreview(hovering: boolean, rect?: DOMRect) {
+    if (hovering) {
+      if (rect) {
+        setPreviewOrigin({
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+          width: rect.width,
+          vw: window.innerWidth,
+          vh: window.innerHeight,
+        });
+      }
+      setPreviewMounted(true);
+      setProjectsHovered(true);
+    } else {
+      setProjectsHovered(false);
+    }
+  }
 
   return (
     <section
@@ -555,7 +766,8 @@ export function FolderShowcase() {
             href="/projects"
             ariaLabel={`${t.folders.open}: ${t.folders.projects.title}`}
             delay={0.08}
-            peek={<ProjectPeek alt={t.folders.projects.alt} />}
+            onPreviewHover={handleProjectsPreview}
+            peek={<ProjectPeek items={galleryShots} />}
             front={<GlassFront title={t.folders.projects.title} subtitle={t.folders.projects.subtitle} />}
           />
           <FolderCard
@@ -579,6 +791,14 @@ export function FolderShowcase() {
         </div>
       </Container>
       <ToolsFolderDialog open={toolsOpen} onClose={() => setToolsOpen(false)} />
+      {previewMounted && (
+        <ProjectsPreview
+          items={galleryShots}
+          open={projectsHovered}
+          origin={previewOrigin}
+          locale={locale}
+        />
+      )}
     </section>
   );
 }

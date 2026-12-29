@@ -157,37 +157,61 @@ export function ProjectArticle({
       {/* Light body */}
       <div className="relative bg-white">
         <Container className="py-16 sm:py-20">
-          {/* Visual placeholders */}
+          {/* Product visual */}
           <Reveal>
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div
-                className="rounded-[1.75rem] border border-line p-4 sm:p-6"
-                style={{
-                  background: `linear-gradient(135deg, ${project.accent}26, #f6f8fe 62%)`,
-                }}
-              >
-                <ProjectVisual
-                  name={project.name}
-                  accent={project.accent}
-                  slug={project.slug}
-                  badge={isAr ? "عنصر توضيحي" : "Visual placeholder"}
-                />
-              </div>
-              <div
-                className="hidden rounded-[1.75rem] border border-line p-4 sm:p-6 lg:block"
-                style={{
-                  background: `linear-gradient(135deg, #f6f8fe 38%, ${project.accent}22)`,
-                }}
-              >
-                <ProjectVisual
-                  name={project.name}
-                  accent={project.accent}
-                  slug={project.slug}
-                  badge={isAr ? "عنصر توضيحي" : "Visual placeholder"}
-                />
-              </div>
-            </div>
-            <p className="mt-3 text-sm text-fg-3">{t.project.placeholder}</p>
+            {project.image ? (
+              <>
+                <div
+                  className="rounded-[1.75rem] border border-line p-4 sm:p-6"
+                  style={{
+                    background: `linear-gradient(135deg, ${project.accent}26, #f6f8fe 62%)`,
+                  }}
+                >
+                  <ProjectVisual
+                    name={project.name}
+                    accent={project.accent}
+                    slug={project.slug}
+                    image={project.image}
+                    url={project.website}
+                    badge={t.work.preview}
+                    sizes="(max-width: 1024px) 92vw, 1040px"
+                  />
+                </div>
+                <p className="mt-3 text-sm text-fg-3">{t.project.screenshot}</p>
+              </>
+            ) : (
+              <>
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <div
+                    className="rounded-[1.75rem] border border-line p-4 sm:p-6"
+                    style={{
+                      background: `linear-gradient(135deg, ${project.accent}26, #f6f8fe 62%)`,
+                    }}
+                  >
+                    <ProjectVisual
+                      name={project.name}
+                      accent={project.accent}
+                      slug={project.slug}
+                      badge={isAr ? "عنصر توضيحي" : "Visual placeholder"}
+                    />
+                  </div>
+                  <div
+                    className="hidden rounded-[1.75rem] border border-line p-4 sm:p-6 lg:block"
+                    style={{
+                      background: `linear-gradient(135deg, #f6f8fe 38%, ${project.accent}22)`,
+                    }}
+                  >
+                    <ProjectVisual
+                      name={project.name}
+                      accent={project.accent}
+                      slug={project.slug}
+                      badge={isAr ? "عنصر توضيحي" : "Visual placeholder"}
+                    />
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-fg-3">{t.project.placeholder}</p>
+              </>
+            )}
           </Reveal>
 
           {/* Description lead */}

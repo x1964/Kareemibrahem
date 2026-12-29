@@ -9,7 +9,9 @@ import { IntroCurtain } from "@/components/animations/IntroCurtain";
 import { CursorGlow } from "@/components/animations/CursorGlow";
 import { PortfolioAssistant } from "@/components/ai/PortfolioAssistant";
 import { site } from "@/lib/site";
+import { SITE_URL, siteJsonLd } from "@/lib/seo";
 import { LocaleProvider } from "@/lib/i18n";
+import { JsonLd } from "@/components/seo/JsonLd";
 
 const manrope = Manrope({
   variable: "--font-manrope",
@@ -39,10 +41,11 @@ const thmanyahDisplay = localFont({
   ],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kareem-ibrahem.vercel.app";
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: site.name,
   title: {
     default: `${site.name} — ${site.role}`,
     template: `%s — ${site.name}`,
@@ -50,12 +53,24 @@ export const metadata: Metadata = {
   description: site.description,
   keywords: [
     "Kareem Ibrahem",
+    "كريم إبراهيم",
     "full-stack developer",
     "Next.js developer",
     "React developer",
+    "TypeScript",
+    "SaaS developer",
+    "AI web apps",
+    "مطور ويب",
+    "مطور Next.js",
+    "برمجة مواقع",
     "portfolio",
     "Egypt",
+    "مصر",
   ],
+  authors: [{ name: site.name, url: siteUrl }],
+  creator: site.name,
+  publisher: site.name,
+  category: "technology",
   openGraph: {
     type: "website",
     locale: "ar_EG",
@@ -78,8 +93,25 @@ export const metadata: Metadata = {
     description: site.description,
     images: ["/images/og-image.png"],
   },
-  robots: { index: true, follow: true },
-  icons: { icon: "/images/icon.webp" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/images/icon.webp", type: "image/webp" },
+      { url: "/images/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/images/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
@@ -108,6 +140,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning
         className="flex min-h-full flex-col bg-ink font-sans text-fg"
       >
+        <JsonLd data={siteJsonLd()} />
         <LocaleProvider>
         <IntroCurtain />
         <a
