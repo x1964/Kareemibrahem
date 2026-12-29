@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getProject, getAdjacentProjects, projects } from "@/data/projects";
 import { ProjectArticle } from "@/components/projects/ProjectArticle";
-import { site } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 export const instant = false;
 
@@ -16,16 +16,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) return {};
-  return {
+  return pageMetadata({
     title: `${project.name} — Case Study`,
     description: project.description,
-    alternates: { canonical: `/projects/${project.slug}` },
-    openGraph: {
-      title: `${project.name} — ${site.name}`,
-      description: project.description,
-      type: "article",
-    },
-  };
+    path: `/projects/${project.slug}`,
+    type: "article",
+  });
 }
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {

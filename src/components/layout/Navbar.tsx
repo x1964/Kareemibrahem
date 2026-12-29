@@ -184,7 +184,7 @@ export function Navbar() {
                     width={88}
                     height={88}
                     sizes="44px"
-                    priority={isWork}
+                    loading="eager"
                     draggable={false}
                     className="size-full object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.4)]"
                   />

@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { useLocale } from "@/lib/i18n";
 import { submitContact } from "@/lib/contact";
+import { site } from "@/lib/site";
 import { clsx } from "clsx";
 
 type Option = { value: string; en: string; ar: string };
@@ -69,11 +70,12 @@ const emptyValues: FormValues = {
 };
 
 export function StartExperience() {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const isAr = locale === "ar";
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<FormValues>(emptyValues);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [error, setError] = useState<"failed" | "rate_limited">("failed");
 
   const labelCls = isAr ? "text-sm font-medium" : "font-mono text-[10px] uppercase tracking-[0.25em]";
   const BackArrow = isAr ? ArrowRight : ArrowLeft;
@@ -162,6 +164,7 @@ export function StartExperience() {
       setStatus("success");
       return;
     }
+    setError(result.code === "rate_limited" ? "rate_limited" : "failed");
     setStatus("error");
   }
 
@@ -280,10 +283,14 @@ export function StartExperience() {
                     ))}
                   </dl>
                   {status === "error" && (
-                    <p className="mt-4 text-sm text-red-600" role="alert">
-                      {isAr
-                        ? "حصل خطأ — جرب تاني أو ابعتلي على الإيميل مباشرة."
-                        : "Something went wrong — try again or email me directly."}
+                    <p className="mt-4 text-sm leading-relaxed text-red-600" role="alert">
+                      {error === "rate_limited" ? t.form.rateLimited : t.form.failed}{" "}
+                      <a
+                        href={`mailto:${site.email}`}
+                        className="font-semibold underline underline-offset-2 transition-colors hover:text-red-700"
+                      >
+                        {t.form.directEmail}
+                      </a>
                     </p>
                   )}
                   <div className="mt-8 flex items-center justify-between gap-3">

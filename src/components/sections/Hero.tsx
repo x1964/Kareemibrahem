@@ -111,39 +111,58 @@ export function Hero() {
       if (!root) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+      // Resolve targets from this section directly instead of relying on
+      // selector strings, which would be scoped to whichever GSAP context
+      // happens to be active if the entrance is triggered asynchronously.
+      const fades = root.querySelectorAll<HTMLElement>("[data-hero-fade]");
+      const lines = root.querySelectorAll<HTMLElement>("[data-hero-line] > span");
+      const frame = root.querySelector<HTMLElement>("[data-hero-frame]");
+      const portrait = root.querySelector<HTMLElement>("[data-hero-portrait]");
+      const floats = root.querySelectorAll<HTMLElement>("[data-hero-float]");
+
       const buildEntrance = () => {
         const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
 
-        tl.fromTo(
-          "[data-hero-fade]",
-          { opacity: 0, y: 22 },
-          { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 },
-          0.12
-        )
-          .fromTo(
-            "[data-hero-line] > span",
+        if (fades.length) {
+          tl.fromTo(
+            fades,
+            { opacity: 0, y: 22 },
+            { opacity: 1, y: 0, duration: 0.9, stagger: 0.09 },
+            0.12
+          );
+        }
+        if (lines.length) {
+          tl.fromTo(
+            lines,
             { yPercent: 115 },
             { yPercent: 0, duration: 1.15, stagger: 0.12 },
             0.28
-          )
-          .fromTo(
-            "[data-hero-frame]",
+          );
+        }
+        if (frame) {
+          tl.fromTo(
+            frame,
             { opacity: 0, scale: 0.94, rotate: isAr ? -3 : 3 },
             { opacity: 1, scale: 1, rotate: 0, duration: 1.3, ease: "power3.out" },
             0.3
-          )
-          .fromTo(
-            "[data-hero-portrait]",
+          );
+        }
+        if (portrait) {
+          tl.fromTo(
+            portrait,
             { scale: 1.12 },
             { scale: 1, duration: 1.6, ease: "power3.out" },
             0.3
-          )
-          .fromTo(
-            "[data-hero-float]",
+          );
+        }
+        if (floats.length) {
+          tl.fromTo(
+            floats,
             { opacity: 0, y: 18, scale: 0.94 },
             { opacity: 1, y: 0, scale: 1, duration: 0.7, stagger: 0.12, ease: "back.out(1.6)" },
             0.9
           );
+        }
       };
 
       // Wait for the first-visit intro curtain to start lifting, so the hero
@@ -151,15 +170,19 @@ export function Hero() {
       let cleanupIntro: (() => void) | undefined;
       if (document.documentElement.classList.contains("intro-pending")) {
         let started = false;
+        let rafId = 0;
         const start = () => {
           if (started) return;
           started = true;
-          buildEntrance();
+          // The event is dispatched from inside the intro timeline's callback;
+          // defer a frame so the new timeline isn't attached to its context.
+          rafId = window.requestAnimationFrame(buildEntrance);
         };
         const fallback = window.setTimeout(start, 3800);
         window.addEventListener("kareem:intro-done", start);
         cleanupIntro = () => {
           window.clearTimeout(fallback);
+          window.cancelAnimationFrame(rafId);
           window.removeEventListener("kareem:intro-done", start);
         };
       } else {

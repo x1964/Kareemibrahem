@@ -11,8 +11,8 @@ import { site } from "@/lib/site";
  *   2. Web3Forms     — WEB3FORMS_ACCESS_KEY (or NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY)
  *   3. FormSubmit    — zero-config relay; needs one-time activation from the
  *                      owner's inbox (disable with CONTACT_FORM_FORMSUBMIT=off)
- * Without any provider the endpoint answers 503 and the browser falls back to
- * opening the visitor's mail app.
+ * Without any provider the endpoint answers 503 and the form shows a direct
+ * email link so the visitor can still reach the owner.
  */
 
 const MAX_NAME = 100;

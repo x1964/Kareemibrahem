@@ -1050,12 +1050,7 @@ export function PortfolioAssistant() {
             </span>
             {!open && (
               <span className="absolute -end-0.5 -top-0.5 z-20 flex size-3" aria-hidden="true">
-                <span
-                  className={clsx(
-                    "absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60",
-                    !reduceMotion && "animate-ping"
-                  )}
-                />
+                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />
                 <span className="relative inline-flex size-3 rounded-full border-2 border-[#0b1426] bg-emerald-400" />
               </span>
             )}
