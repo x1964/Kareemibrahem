@@ -22,5 +22,11 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function StartPage() {
-  return <StartExperience />;
+  // Web3Forms access keys are public by design (browser-side submissions).
+  // Passing it from the server lets Vercel configure just WEB3FORMS_ACCESS_KEY.
+  const web3formsKey = (
+    process.env.WEB3FORMS_ACCESS_KEY || process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY
+  )?.trim();
+
+  return <StartExperience web3formsKey={web3formsKey} />;
 }

@@ -12,7 +12,7 @@ Personal portfolio of **Kareem Ibrahem**, a full-stack developer building modern
 - **AI-agent launcher** — a custom animated launcher built around an AI-agent glyph: it leans toward the pointer, tilts with scroll velocity, spins its halo when focused/thinking/listening, and expands into a project-aware bubble when a visitor hovers or settles on any project
 - **Project case studies** — detailed `/projects/[slug]` pages in both languages
 - **Single contact page** — `/start` is the only contact form: a guided 6-step project brief (5 questions + review) for freelance/project inquiries, linked from the hero, nav dock, idea folder, process CTA, and the home contact section
-- **Resilient delivery** — server-side submission via `POST /api/contact` (Resend / Web3Forms / zero-config FormSubmit relay) with validation, honeypot spam protection, rate limiting, and retries; on failure an animated apology card shows the phone number with call, WhatsApp (prefilled with the brief), e-mail, and retry actions
+- **Resilient delivery** — the `/start` form posts directly to Web3Forms from the browser when `WEB3FORMS_ACCESS_KEY` is set (its public access key is safe in client code), then falls back to the server-side `POST /api/contact` relay (Resend / Web3Forms / zero-config FormSubmit) with validation, honeypot spam protection, rate limiting, and retries; on failure an animated apology card shows the phone number with call, WhatsApp (prefilled with the brief), e-mail, and retry actions
 - **SEO ready** — sitemap, robots.txt, Open Graph metadata, canonical URLs
 
 ## Tech Stack
@@ -22,7 +22,7 @@ Personal portfolio of **Kareem Ibrahem**, a full-stack developer building modern
 - **Styling:** Tailwind CSS 4
 - **Animation:** GSAP + ScrollTrigger, Lenis, Motion
 - **Fonts:** Manrope (Latin display/body), JetBrains Mono (labels), Thmanyah Serif Display (Arabic, local `next/font/local`)
-- **Forms:** `/api/contact` relay — Resend or Web3Forms (optional keys) with a zero-config FormSubmit fallback
+- **Forms:** `/start` delivers directly to Web3Forms from the browser when a key is configured, with the `/api/contact` relay (Resend / Web3Forms / FormSubmit) as fallback
 - **AI assistant:** OpenAI-compatible Chat Completions (streaming) via a Next.js Route Handler; system prompt and offline answers generated from the portfolio data
 
 ## Getting Started
@@ -42,7 +42,7 @@ Copy `.env.example` to `.env.local`:
 | --- | --- |
 | `RESEND_API_KEY` | Optional Resend key for contact form delivery (`/api/contact`) |
 | `CONTACT_FROM_EMAIL` | Optional verified Resend sender, e.g. `Kareem Ibrahem <hello@yourdomain.com>` |
-| `WEB3FORMS_ACCESS_KEY` | Optional Web3Forms key for contact form delivery (also accepts `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY`) |
+| `WEB3FORMS_ACCESS_KEY` | Web3Forms access key for contact form delivery — the public key is passed to `/start` for direct browser delivery, with `/api/contact` as fallback (also accepts `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY`) |
 | `CONTACT_FORM_FORMSUBMIT` | Set to `off` to disable the zero-config FormSubmit relay |
 | `NEXT_PUBLIC_SITE_URL` | Production domain for canonical URLs, sitemap, and Open Graph |
 | `AI_API_KEY` | Server-only key for the portfolio AI assistant — any OpenAI-compatible provider works (OpenAI, OpenRouter, Groq, Gemini, DeepSeek, …) |
@@ -51,7 +51,7 @@ Copy `.env.example` to `.env.local`:
 | `GEMINI_API_KEY` / `GOOGLE_GENERATIVE_AI_API_KEY` | Server-only Google Gemini key (uses Google's OpenAI-compatible endpoint) |
 | `GEMINI_MODEL` | Optional Gemini model override (default `gemini-2.5-flash`, used when `AI_MODEL` is unset) |
 
-The single contact form on `/start` works out of the box through the zero-config FormSubmit relay: the first submission triggers a one-time **Activate Form** email to the owner's inbox; once activated, every message is delivered directly. For guaranteed instant delivery (recommended in production), set `RESEND_API_KEY` (or `WEB3FORMS_ACCESS_KEY`) in Vercel — providers are tried in that order, each with a retry. If every provider fails, visitors see the animated apology card with the phone number plus call / WhatsApp / e-mail fallbacks.
+The single contact form on `/start` delivers straight to the owner's inbox through Web3Forms when `WEB3FORMS_ACCESS_KEY` is set: because Web3Forms' public access key is designed for client-side use, the browser posts to it directly (Cloudflare in front of Web3Forms can challenge server-to-server requests), and `POST /api/contact` stays as a server-side fallback with Resend, Web3Forms and the zero-config FormSubmit relay. Without any key, FormSubmit alone works after a one-time **Activate Form** email to the owner's inbox (while FormSubmit is reachable). If every provider fails, visitors see the animated apology card with the phone number plus call / WhatsApp / e-mail fallbacks.
 
 Without an AI key, the assistant still works in **local mode**: it answers from the portfolio knowledge base built in `src/lib/ai-knowledge.ts`. You can also provide `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY`), or `DEEPSEEK_API_KEY` directly — the route picks the first available key and a matching default base URL/model (override with `AI_BASE_URL` / `AI_MODEL` / `GEMINI_MODEL`).
 

@@ -3,10 +3,14 @@ import { site } from "@/lib/site";
 
 /**
  * Server-side contact endpoint for the single project intake form at /start.
- * Delivers mail straight to the owner's inbox and never exposes provider keys
+ * Delivers mail straight to the owner's inbox and never exposes private keys
  * to the browser.
  *
- * Providers are picked in order (first configured one that succeeds wins):
+ * The /start form first posts directly from the visitor's browser to Web3Forms
+ * when its public access key is configured (Web3Forms sits behind Cloudflare,
+ * which can challenge server-to-server Node requests). If that is unavailable
+ * or fails, the form falls back to this relay:
+ *
  *   1. Resend        — RESEND_API_KEY (+ optional CONTACT_FROM_EMAIL)
  *   2. Web3Forms     — WEB3FORMS_ACCESS_KEY (or NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY)
  *   3. FormSubmit    — zero-config relay; needs one-time activation from the
@@ -148,18 +152,25 @@ function resolveProviders(): Provider[] {
   if (web3Key) {
     providers.push({
       name: "web3forms",
-      async send(message) {
-        const formData = new FormData();
-        formData.append("access_key", web3Key);
-        formData.append("subject", message.subject);
-        formData.append("from_name", message.name);
-        formData.append("email", message.email);
-        formData.append("replyto", message.email);
-        formData.append("message", messageText(message));
-        formData.append("botcheck", "");
+      async send(message, request) {
+        const origin = formSubmitOrigin(request);
         const res = await fetch("https://api.web3forms.com/submit", {
           method: "POST",
-          body: formData,
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Origin: origin,
+            Referer: `${origin}/start`,
+          },
+          body: JSON.stringify({
+            access_key: web3Key,
+            subject: message.subject,
+            from_name: message.name,
+            email: message.email,
+            replyto: message.email,
+            message: messageText(message),
+            botcheck: "",
+          }),
           signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
           cache: "no-store",
         });

@@ -79,7 +79,7 @@ const emptyValues: FormValues = {
   about: "",
 };
 
-export function StartExperience() {
+export function StartExperience({ web3formsKey }: { web3formsKey?: string }) {
   const { locale, t } = useLocale();
   const isAr = locale === "ar";
   const [step, setStep] = useState(0);
@@ -175,13 +175,16 @@ export function StartExperience() {
     const website = form ? String(new FormData(form).get("website") || "") : "";
 
     setStatus("sending");
-    const result = await submitContact({
-      name: values.name.trim(),
-      email: values.email.trim(),
-      message: requestLines().join("\n"),
-      website,
-      subject: `${isAr ? "طلب مشروع" : "Project inquiry"} — ${values.name}`,
-    });
+    const result = await submitContact(
+      {
+        name: values.name.trim(),
+        email: values.email.trim(),
+        message: requestLines().join("\n"),
+        website,
+        subject: `${isAr ? "طلب مشروع" : "Project inquiry"} — ${values.name}`,
+      },
+      web3formsKey
+    );
     if (result.ok) {
       setStatus("success");
       return;
