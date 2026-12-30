@@ -7,7 +7,6 @@ import { ArrowDown, ArrowRight, ArrowUpRight, MapPin, Sparkles } from "lucide-re
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
 import { site } from "@/lib/site";
-import { scrollToHash } from "@/lib/scroll";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { useLocale } from "@/lib/i18n";
 
@@ -328,17 +327,13 @@ export function Hero() {
                 </Link>
               </Magnetic>
               <Magnetic>
-                <a
-                  href="#contact"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToHash("#contact");
-                  }}
+                <Link
+                  href="/start"
                   className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3.5 text-sm font-medium text-white backdrop-blur transition-colors hover:border-white/35 hover:bg-white/[0.09] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:px-7 lg:py-4"
                 >
                   {t.hero.talk}
                   <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
-                </a>
+                </Link>
               </Magnetic>
               <a
                 href={site.cvPath}

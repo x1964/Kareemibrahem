@@ -12,7 +12,7 @@ import { useLocale } from "@/lib/i18n";
 type ActiveSection = (typeof sectionIds)[number] | null;
 
 const dockItems = [
-  { key: "contact", section: "contact", icon: "/assets/nav/chat.webp" },
+  { key: "contact", href: "/start", icon: "/assets/nav/chat.webp" },
   { key: "about", section: "about", icon: "/assets/nav/people.webp" },
   { key: "journey", section: "journey", icon: "/assets/nav/route.webp" },
   { key: "work", href: "/projects", icon: "/assets/nav/folder.webp" },
@@ -27,6 +27,7 @@ export function Navbar() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isProjectsRoute = pathname === "/projects" || pathname.startsWith("/projects/");
+  const isStartRoute = pathname === "/start";
   const [active, setActive] = useState<ActiveSection>(null);
   const [progress, setProgress] = useState(0);
   const navRef = useRef<HTMLElement>(null);
@@ -157,22 +158,30 @@ export function Navbar() {
 
         <ul className="flex items-center gap-1.5 sm:gap-2.5">
           {dockItems.map((item) => {
-            const isWork = item.key === "work";
-            const href = isWork ? item.href : isHome ? `#${item.section}` : `/#${item.section}`;
+            const isRoute = "href" in item;
+            const href = isRoute
+              ? item.href
+              : isHome
+                ? `#${item.section}`
+                : `/#${item.section}`;
             const label = labels[item.key];
-            const isActive = isWork ? isProjectsRoute : isHome && active === item.section;
+            const isActive = isRoute
+              ? item.key === "contact"
+                ? isStartRoute
+                : isProjectsRoute
+              : isHome && active === item.section;
             return (
               <li key={item.key} className="group relative">
                 <Link
                   href={href}
                   data-nav-dock
                   onClick={
-                    isWork
+                    isRoute
                       ? undefined
                       : (event) => handleSectionClick(event, `#${item.section}`)
                   }
                   aria-label={label}
-                  aria-current={isActive ? (isWork ? "page" : "location") : undefined}
+                  aria-current={isActive ? (isRoute ? "page" : "location") : undefined}
                   className={clsx(
                     "nav-dock-item relative flex size-9 items-center justify-center rounded-[11px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:size-[42px] sm:rounded-[13px]",
                     isActive && "drop-shadow-[0_0_10px_rgba(255,255,255,0.28)]"

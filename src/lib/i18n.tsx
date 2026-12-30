@@ -67,6 +67,12 @@ type Dictionary = {
     eyebrow: string;
     headline: [string, string];
     whatsappAria: string;
+    ctaEyebrow: string;
+    ctaTitle: string;
+    ctaBody: string;
+    ctaButton: string;
+    ctaMeta: string;
+    ctaWhatsapp: string;
   };
   footer: {
     rights: string;
@@ -74,20 +80,14 @@ type Dictionary = {
     trademarks: string;
   };
   form: {
-    name: string;
-    namePlaceholder: string;
-    email: string;
-    message: string;
-    messagePlaceholder: string;
-    send: string;
     sending: string;
-    sent: string;
-    required: string;
-    invalidEmail: string;
-    failed: string;
+    errorTitle: string;
+    errorBody: string;
     rateLimited: string;
-    delivered: string;
-    directEmail: string;
+    errorCall: string;
+    errorWhatsapp: string;
+    errorRetry: string;
+    errorEmail: string;
   };
   project: {
     back: string;
@@ -163,7 +163,7 @@ const en: Dictionary = {
     lines: ["I build digital products", "that turn ideas", "into reality."],
     description: "Self-taught developer focused on modern web applications, thoughtful digital experiences, and AI-powered products.",
     work: "Explore Selected Work",
-    talk: "Let's Talk",
+    talk: "Start a project",
     cv: "CV",
     badge: "Open to opportunities · Let's talk ·",
     available: "Available for new projects",
@@ -216,7 +216,7 @@ const en: Dictionary = {
     mark: "?",
     call: ["Call me", "now"],
     callSub: "and let's dot the i's.",
-    callAria: "Call me now — jump to the contact section",
+    callAria: "Call me now — open the contact page",
     stopRing: "Stop the ringtone",
   },
   journey: {
@@ -231,6 +231,12 @@ const en: Dictionary = {
     eyebrow: "Every good thing starts with a conversation",
     headline: ["Your next idea.", "Let's make it real."],
     whatsappAria: "Message me on WhatsApp",
+    ctaEyebrow: "Start a project",
+    ctaTitle: "Tell me what you're building.",
+    ctaBody: "Six quick questions — project type, budget, timeline, and a short brief. It takes about a minute and goes straight to my inbox.",
+    ctaButton: "Start your project",
+    ctaMeta: "No account, no back-and-forth — just the details I need to reply properly.",
+    ctaWhatsapp: "Or message me on WhatsApp",
   },
   footer: {
     rights: "All rights reserved.",
@@ -238,12 +244,14 @@ const en: Dictionary = {
     trademarks: "Third-party trademarks are the property of their respective owners.",
   },
   form: {
-    name: "Your name", namePlaceholder: "What should I call you?", email: "Email", message: "Tell me about your idea",
-    messagePlaceholder: "A website, an app, or an idea nobody has built yet…", send: "Let's talk",
-    sending: "Sending…", sent: "Message sent — I'll reply soon.",
-    required: "Please fill in all fields.", invalidEmail: "Please enter a valid email address.",
-    failed: "Something went wrong. Please try again.", rateLimited: "Too many messages in a short time — please wait a minute and try again.",
-    delivered: "Your message goes straight to my inbox.", directEmail: "Email me directly",
+    sending: "Sending…",
+    errorTitle: "We're sorry about the trouble.",
+    errorBody: "Your message didn't go through. Reach me directly on this number and I'll help you right away:",
+    rateLimited: "You've sent several messages in a short time — wait a minute and try again, or reach me directly below.",
+    errorCall: "Call now",
+    errorWhatsapp: "Send on WhatsApp",
+    errorRetry: "Try again",
+    errorEmail: "Email me instead",
   },
   project: {
     back: "All work",
@@ -369,7 +377,7 @@ const ar: Dictionary = {
     lines: ["أبني منتجات رقمية", "تحوّل الأفكار", "إلى واقع."],
     description: "مطور تعلّمت العمل ذاتيًا، أركّز على بناء تطبيقات ويب حديثة وتجارب رقمية مدروسة ومنتجات مدعومة بالذكاء الاصطناعي.",
     work: "استكشف أعمالي",
-    talk: "لنتحدث",
+    talk: "ابدأ مشروعك",
     cv: "السيرة",
     badge: "مستعد لفرص جديدة · لنتحدث ·",
     available: "متاح لمشاريع جديدة",
@@ -422,7 +430,7 @@ const ar: Dictionary = {
     mark: "؟",
     call: ["كلمني", "دلوقتي"],
     callSub: "ونحط النقط عالحروف.",
-    callAria: "كلمني دلوقتي — انتقل إلى قسم التواصل",
+    callAria: "كلمني دلوقتي — افتح صفحة التواصل",
     stopRing: "إيقاف رنة التليفون",
   },
   journey: {
@@ -437,6 +445,12 @@ const ar: Dictionary = {
     eyebrow: "كل حاجة حلوة بتبدأ بكلام",
     headline: ["فكرتك الجاية.", "نخليها حقيقية."],
     whatsappAria: "كلمني على واتساب",
+    ctaEyebrow: "ابدأ مشروعك",
+    ctaTitle: "احكيلي بتعمل إيه؟",
+    ctaBody: "ست أسئلة سريعة — نوع المشروع، الميزانية، الوقت، وفكرة مختصرة. بتاخد دقيقة وبتوصلني على طول.",
+    ctaButton: "ابدأ مشروعك",
+    ctaMeta: "من غير حساب ومن غير لف ودوران — البيانات اللي محتاجها عشان أرد عليك صح.",
+    ctaWhatsapp: "أو كلمني على واتساب",
   },
   footer: {
     rights: "جميع الحقوق محفوظة.",
@@ -444,12 +458,14 @@ const ar: Dictionary = {
     trademarks: "العلامات التجارية للجهات الأخرى مملوكة لأصحابها.",
   },
   form: {
-    name: "اسمك", namePlaceholder: "أناديك يابيه؟", email: "الإيميل", message: "احكيلي عن فكرتك",
-    messagePlaceholder: "موقع، تطبيق، أو فكرة لسه محدش عملها...", send: "يلا نتكلم",
-    sending: "جارٍ الإرسال…", sent: "تم إرسال الرسالة — هرد عليك قريبًا.",
-    required: "يرجى تعبئة جميع الحقول.", invalidEmail: "يرجى إدخال بريد إلكتروني صحيح.",
-    failed: "حدث خطأ ما — جرّب تاني.", rateLimited: "بعثت رسائل كتير في وقت قصير — استنى دقيقة وجرّب تاني.",
-    delivered: "رسالتك هتوصلني على طول.", directEmail: "راسلني على الإيميل مباشرة",
+    sending: "جارٍ الإرسال…",
+    errorTitle: "إحنا آسفين على المشاكل 🙏",
+    errorBody: "الرسالة مابعتتش. اتواصل معايا مباشرة على الرقم ده وهساعدك على طول:",
+    rateLimited: "بعثت رسائل كتير في وقت قصير — استنى دقيقة وجرّب تاني، أو اتواصل معايا مباشرة من تحت.",
+    errorCall: "اتصل بي",
+    errorWhatsapp: "ابعت على واتساب",
+    errorRetry: "جرّب تاني",
+    errorEmail: "راسلني على الإيميل",
   },
   project: {
     back: "كل الأعمال",

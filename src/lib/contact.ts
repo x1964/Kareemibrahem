@@ -18,6 +18,7 @@ export async function submitContact(payload: ContactPayload): Promise<ContactRes
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(25_000),
     });
     const data = (await res.json().catch(() => null)) as
       | { ok?: boolean; code?: string }

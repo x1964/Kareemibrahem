@@ -11,8 +11,8 @@ Personal portfolio of **Kareem Ibrahem**, a full-stack developer building modern
 - **AI portfolio assistant** — a floating, bilingual chat guide (`POST /api/assistant`) that answers visitor questions about Kareem's work, skills, and contact options using any OpenAI-compatible provider, with a built-in local fallback when no API key is set. It greets visitors when the site opens, supports two-way **voice conversation** (speech-to-text + spoken replies) where the browser supports the Web Speech API, and is **page-aware**: it knows which page, section, and project the visitor is viewing or pausing on, tailors its suggestions, and reacts to project cards with a contextual prompt bubble
 - **AI-agent launcher** — a custom animated launcher built around an AI-agent glyph: it leans toward the pointer, tilts with scroll velocity, spins its halo when focused/thinking/listening, and expands into a project-aware bubble when a visitor hovers or settles on any project
 - **Project case studies** — detailed `/projects/[slug]` pages in both languages
-- **Project intake** — a guided 6-step questionnaire (5 questions + review) at `/start` for freelance/project inquiries
-- **Contact forms** — server-side delivery via `POST /api/contact` (Resend / Web3Forms / zero-config FormSubmit relay) with validation, honeypot spam protection, and rate limiting
+- **Single contact page** — `/start` is the only contact form: a guided 6-step project brief (5 questions + review) for freelance/project inquiries, linked from the hero, nav dock, idea folder, process CTA, and the home contact section
+- **Resilient delivery** — server-side submission via `POST /api/contact` (Resend / Web3Forms / zero-config FormSubmit relay) with validation, honeypot spam protection, rate limiting, and retries; on failure an animated apology card shows the phone number with call, WhatsApp (prefilled with the brief), e-mail, and retry actions
 - **SEO ready** — sitemap, robots.txt, Open Graph metadata, canonical URLs
 
 ## Tech Stack
@@ -51,7 +51,7 @@ Copy `.env.example` to `.env.local`:
 | `GEMINI_API_KEY` / `GOOGLE_GENERATIVE_AI_API_KEY` | Server-only Google Gemini key (uses Google's OpenAI-compatible endpoint) |
 | `GEMINI_MODEL` | Optional Gemini model override (default `gemini-2.5-flash`, used when `AI_MODEL` is unset) |
 
-Contact forms (`/#contact` and `/start`) work out of the box through the zero-config FormSubmit relay: the first submission triggers a one-time **Activate Form** email to the owner's inbox; once activated, every message is delivered directly. For a dedicated provider, set `RESEND_API_KEY` (or `WEB3FORMS_ACCESS_KEY`) — providers are tried in that order.
+The single contact form on `/start` works out of the box through the zero-config FormSubmit relay: the first submission triggers a one-time **Activate Form** email to the owner's inbox; once activated, every message is delivered directly. For guaranteed instant delivery (recommended in production), set `RESEND_API_KEY` (or `WEB3FORMS_ACCESS_KEY`) in Vercel — providers are tried in that order, each with a retry. If every provider fails, visitors see the animated apology card with the phone number plus call / WhatsApp / e-mail fallbacks.
 
 Without an AI key, the assistant still works in **local mode**: it answers from the portfolio knowledge base built in `src/lib/ai-knowledge.ts`. You can also provide `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY`), or `DEEPSEEK_API_KEY` directly — the route picks the first available key and a matching default base URL/model (override with `AI_BASE_URL` / `AI_MODEL` / `GEMINI_MODEL`).
 

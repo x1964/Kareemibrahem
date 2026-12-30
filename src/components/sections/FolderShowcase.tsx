@@ -782,7 +782,7 @@ export function FolderShowcase() {
           <FolderCard
             tone="light"
             silk={3}
-            href="#contact"
+            href="/start"
             ariaLabel={t.folders.idea.aria}
             delay={0.24}
             peek={<PaperPeek title={t.folders.idea.peek} flip />}

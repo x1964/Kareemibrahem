@@ -7,13 +7,13 @@ import {
   type MouseEvent,
 } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { clsx } from "clsx";
 import { Container } from "@/components/ui/Container";
 import { RingingPhone } from "@/components/ui/RingingPhone";
 import { CALL_LINE_SHAPES } from "@/data/call-lines";
 import { gsap } from "@/lib/gsap";
-import { scrollToHash } from "@/lib/scroll";
 import { useLocale } from "@/lib/i18n";
 
 /** Extra question marks that multiply after "why waste time" (one is always shown). */
@@ -368,11 +368,6 @@ export function Process() {
     { scope: ref, dependencies: [locale], revertOnUpdate: true }
   );
 
-  function handleContactClick(event: MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault();
-    scrollToHash("#contact");
-  }
-
   function handlePhoneStop(event: MouseEvent<HTMLElement>) {
     event.preventDefault();
     event.stopPropagation();
@@ -603,9 +598,8 @@ export function Process() {
             <div dir={dir} className="mx-auto flex max-w-5xl flex-col items-center text-center">
               <span className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
                 <span data-proc-call-line className="block">
-                  <a
-                    href="#contact"
-                    onClick={handleContactClick}
+                  <Link
+                    href="/start"
                     aria-label={t.process.callAria}
                     className="group pointer-events-auto inline-flex items-center justify-center font-display text-[clamp(2.4rem,8vw,6.8rem)] font-bold leading-[1.14] tracking-[-0.02em] text-[#0b1220] rtl:leading-[1.3]"
                   >
@@ -628,7 +622,7 @@ export function Process() {
                         className="absolute inset-x-0 -bottom-[0.08em] h-[0.07em] origin-center scale-x-100 rounded-full bg-[#145cff] opacity-35 transition-all duration-500 group-hover:scale-x-100 group-hover:opacity-100 group-focus-visible:opacity-100"
                       />
                     </span>
-                  </a>
+                  </Link>
                 </span>
               </span>
               <span className="mt-2 block w-full text-[clamp(1.7rem,6.2vw,5.4rem)] leading-[1.18] sm:mt-3">

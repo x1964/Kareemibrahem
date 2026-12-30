@@ -2,18 +2,21 @@ import { NextResponse } from "next/server";
 import { site } from "@/lib/site";
 
 /**
- * Server-side contact endpoint used by both the home contact form and the
- * /start project intake. Delivers mail straight to the owner's inbox and never
- * exposes provider keys to the browser.
+ * Server-side contact endpoint for the single project intake form at /start.
+ * Delivers mail straight to the owner's inbox and never exposes provider keys
+ * to the browser.
  *
  * Providers are picked in order (first configured one that succeeds wins):
  *   1. Resend        — RESEND_API_KEY (+ optional CONTACT_FROM_EMAIL)
  *   2. Web3Forms     — WEB3FORMS_ACCESS_KEY (or NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY)
  *   3. FormSubmit    — zero-config relay; needs one-time activation from the
  *                      owner's inbox (disable with CONTACT_FORM_FORMSUBMIT=off)
- * Without any provider the endpoint answers 503 and the form shows a direct
- * email link so the visitor can still reach the owner.
+ * Each provider gets one retry on transient failures. Without any working
+ * provider the endpoint answers 503/502 and the form shows the animated
+ * apology card with the owner's phone / WhatsApp / e-mail as instant fallbacks.
  */
+
+export const maxDuration = 30;
 
 const MAX_NAME = 100;
 const MAX_EMAIL = 320;
@@ -22,7 +25,9 @@ const MAX_SUBJECT = 160;
 const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
 const RATE_LIMIT_MAX = 5;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PROVIDER_TIMEOUT_MS = 12_000;
+const PROVIDER_TIMEOUT_MS = 9_000;
+const PROVIDER_RETRIES = 1;
+const RETRY_DELAY_MS = 300;
 
 type ContactMessage = {
   name: string;
@@ -289,16 +294,25 @@ export async function POST(request: Request) {
 
   const failures: string[] = [];
   for (const provider of providers) {
-    try {
-      await provider.send({ name, email, message, subject }, request);
-      console.info(`[contact] delivered via ${provider.name}`);
-      return NextResponse.json(
-        { ok: true },
-        { headers: { "Cache-Control": "no-store" } }
-      );
-    } catch (error) {
-      failures.push(`${provider.name}: ${error instanceof Error ? error.message : String(error)}`);
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= PROVIDER_RETRIES; attempt++) {
+      try {
+        await provider.send({ name, email, message, subject }, request);
+        console.info(`[contact] delivered via ${provider.name}`);
+        return NextResponse.json(
+          { ok: true },
+          { headers: { "Cache-Control": "no-store" } }
+        );
+      } catch (error) {
+        lastError = error;
+        const timedOut = error instanceof Error && error.name === "TimeoutError";
+        if (timedOut || attempt === PROVIDER_RETRIES) break;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+      }
     }
+    failures.push(
+      `${provider.name}: ${lastError instanceof Error ? lastError.message : String(lastError)}`
+    );
   }
 
   console.error(`[contact] all providers failed — ${failures.join(" | ")}`);

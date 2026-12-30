@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { useGSAP } from "@gsap/react";
-import { ContactForm } from "./ContactForm";
 import { ContactPhone } from "@/components/ui/ContactPhone";
 import { WhatsappIcon } from "@/components/ui/BrandIcons";
 import { site } from "@/lib/site";
@@ -10,11 +11,11 @@ import { useLocale } from "@/lib/i18n";
 import { gsap } from "@/lib/gsap";
 
 /**
- * Contact section mirroring the reference video: copy block (kicker, two-line
- * headline, phone row, e-mail) on the inline-start side, underline-only form
- * on the other. On entering, the copy/form fade up while the green handset
- * drops from above, scales in, wobbles and rings before settling beside the
- * phone number.
+ * Contact section: copy block (kicker, two-line headline, phone row, e-mail)
+ * on the inline-start side, and a single primary CTA that opens the project
+ * intake at /start on the other. On entering, the copy/CTA fade up while the
+ * green handset drops from above, scales in, wobbles and rings before
+ * settling beside the phone number.
  */
 export function Contact() {
   const { locale, t } = useLocale();
@@ -158,9 +159,31 @@ export function Contact() {
             </div>
           </div>
 
-          {/* Underline form — left side in RTL, right side in LTR */}
-          <div data-contact-fade data-contact-rise className="contact-form-col">
-            <ContactForm />
+          {/* Primary CTA to the single contact page — left in RTL, right in LTR */}
+          <div data-contact-fade data-contact-rise className="contact-cta-col">
+            <div className="contact-cta">
+              <span className="contact-cta-eyebrow">{t.contact.ctaEyebrow}</span>
+              <h3 className="contact-cta-title">{t.contact.ctaTitle}</h3>
+              <p className="contact-cta-body">{t.contact.ctaBody}</p>
+              <Link href="/start" className="contact-cta-button group">
+                <span>{t.contact.ctaButton}</span>
+                <ArrowUpRight
+                  className="contact-cta-arrow transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                />
+              </Link>
+              <a
+                href={site.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-cta-whatsapp"
+              >
+                <WhatsappIcon className="contact-cta-whatsapp-icon" />
+                {t.contact.ctaWhatsapp}
+              </a>
+              <p className="contact-cta-meta">{t.contact.ctaMeta}</p>
+            </div>
           </div>
         </div>
       </div>

@@ -1,10 +1,20 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Loader2, Send } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Loader2,
+  Phone,
+  RotateCcw,
+  Send,
+} from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
+import { WhatsappIcon } from "@/components/ui/BrandIcons";
 import { useLocale } from "@/lib/i18n";
 import { submitContact } from "@/lib/contact";
 import { site } from "@/lib/site";
@@ -76,6 +86,17 @@ export function StartExperience() {
   const [values, setValues] = useState<FormValues>(emptyValues);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [error, setError] = useState<"failed" | "rate_limited">("failed");
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // Bring the apology card / phone number into view as soon as a send fails.
+  useEffect(() => {
+    if (status !== "error") return;
+    const el = errorRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+  }, [status]);
 
   const labelCls = isAr ? "text-sm font-medium" : "font-mono text-[10px] uppercase tracking-[0.25em]";
   const BackArrow = isAr ? ArrowRight : ArrowLeft;
@@ -127,16 +148,12 @@ export function StartExperience() {
     ];
   }
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (status === "sending") return;
-
+  function requestLines(): string[] {
     const type = projectTypes.find((o) => o.value === values.type);
     const budget = budgets.find((o) => o.value === values.budget);
     const timeline = timelines.find((o) => o.value === values.timeline);
-
-    const lines = [
-      isAr ? "طلب مشروع جديد — من صفحة /start" : "New project inquiry — via /start",
+    return [
+      isAr ? "طلب مشروع جديد — من الموقع" : "New project inquiry — via the website",
       "",
       `${isAr ? "الاسم" : "Name"}: ${values.name}`,
       `${isAr ? "البريد" : "Email"}: ${values.email}`,
@@ -148,16 +165,21 @@ export function StartExperience() {
       "",
       `${isAr ? "عن المشروع" : "About the project"}:`,
       values.about,
-    ].filter(Boolean);
+    ].filter((line): line is string => Boolean(line));
+  }
 
-    const message = lines.join("\n");
+  async function sendRequest() {
+    if (status === "sending") return;
+
+    const form = formRef.current;
+    const website = form ? String(new FormData(form).get("website") || "") : "";
 
     setStatus("sending");
     const result = await submitContact({
       name: values.name.trim(),
       email: values.email.trim(),
-      message,
-      website: String(new FormData(e.currentTarget).get("website") || ""),
+      message: requestLines().join("\n"),
+      website,
       subject: `${isAr ? "طلب مشروع" : "Project inquiry"} — ${values.name}`,
     });
     if (result.ok) {
@@ -167,6 +189,16 @@ export function StartExperience() {
     setError(result.code === "rate_limited" ? "rate_limited" : "failed");
     setStatus("error");
   }
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    void sendRequest();
+  }
+
+  const whatsappHref = `${site.whatsapp}?text=${encodeURIComponent(requestLines().join("\n"))}`;
+  const mailtoHref = `mailto:${site.email}?subject=${encodeURIComponent(
+    isAr ? `طلب مشروع — ${values.name}` : `Project inquiry — ${values.name}`
+  )}&body=${encodeURIComponent(requestLines().join("\n"))}`;
 
   const inputCls =
     "w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg placeholder:text-fg-3 transition-colors focus:border-accent focus:outline-none";
@@ -184,11 +216,11 @@ export function StartExperience() {
       <Container className="py-12 sm:py-16">
         <Reveal>
           <Link
-            href="/#contact"
+            href="/"
             className="group inline-flex items-center gap-2 text-sm font-medium text-fg-3 transition-colors hover:text-accent"
           >
             <BackArrow className="size-4 transition-transform group-hover:-translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
-            {isAr ? "العودة" : "Back"}
+            {isAr ? "العودة للرئيسية" : "Back to home"}
           </Link>
         </Reveal>
 
@@ -201,8 +233,8 @@ export function StartExperience() {
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-fg-2">
             {isAr
-              ? "موقع، تطبيق، أو سيستم — احكيلي محتاج إيه، وهنشوف أنسب حل سوا. ٥ خطوات سريعة وبس."
-              : "A website, app, or system — tell me what you need and we'll find the right fit together. Five quick steps."}
+              ? "موقع، تطبيق، أو سيستم — احكيلي محتاج إيه، وهنشوف أنسب حل سوا. ٦ خطوات سريعة وبس."
+              : "A website, app, or system — tell me what you need and we'll find the right fit together. Six quick steps."}
           </p>
         </Reveal>
 
@@ -225,7 +257,9 @@ export function StartExperience() {
             </div>
 
             <form
+              ref={formRef}
               onSubmit={onSubmit}
+              aria-busy={status === "sending"}
               className="rounded-3xl border border-line bg-surface p-6 shadow-[0_30px_80px_-40px_rgba(12,18,34,0.2)] sm:p-10"
             >
               <div className="contact-hp" aria-hidden="true">
@@ -283,15 +317,61 @@ export function StartExperience() {
                     ))}
                   </dl>
                   {status === "error" && (
-                    <p className="mt-4 text-sm leading-relaxed text-red-600" role="alert">
-                      {error === "rate_limited" ? t.form.rateLimited : t.form.failed}{" "}
-                      <a
-                        href={`mailto:${site.email}`}
-                        className="font-semibold underline underline-offset-2 transition-colors hover:text-red-700"
-                      >
-                        {t.form.directEmail}
-                      </a>
-                    </p>
+                    <div
+                      ref={errorRef}
+                      role="alert"
+                      aria-live="assertive"
+                      className="start-error mt-5 rounded-2xl p-5 sm:p-6"
+                    >
+                      <div className="flex items-start gap-3.5">
+                        <span className="start-error-badge inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-600">
+                          <AlertTriangle className="size-5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display text-lg font-semibold leading-snug text-red-700">
+                            {t.form.errorTitle}
+                          </p>
+                          <p className="mt-1.5 text-sm leading-relaxed text-red-900/75">
+                            {error === "rate_limited" ? t.form.rateLimited : t.form.errorBody}
+                          </p>
+                          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                            <a
+                              href={`tel:${site.phone}`}
+                              dir="ltr"
+                              className="start-error-phone inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_12px_28px_-14px_rgba(220,38,38,0.9)] transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                            >
+                              <Phone className="size-4" aria-hidden="true" />
+                              {site.phoneDisplay}
+                            </a>
+                            <a
+                              href={whatsappHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-2 rounded-full border border-emerald-600/25 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                            >
+                              <WhatsappIcon className="size-4" />
+                              {t.form.errorWhatsapp}
+                            </a>
+                          </div>
+                          <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-red-900/65">
+                            <button
+                              type="button"
+                              onClick={() => void sendRequest()}
+                              className="inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors hover:text-red-700"
+                            >
+                              <RotateCcw className="size-3.5" aria-hidden="true" />
+                              {t.form.errorRetry}
+                            </button>
+                            <a
+                              href={mailtoHref}
+                              className="underline underline-offset-4 transition-colors hover:text-red-700"
+                            >
+                              {t.form.errorEmail}
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   )}
                   <div className="mt-8 flex items-center justify-between gap-3">
                     <button
@@ -313,9 +393,7 @@ export function StartExperience() {
                         <Send className="size-4" aria-hidden="true" />
                       )}
                       {status === "sending"
-                        ? isAr
-                          ? "جارٍ الإرسال…"
-                          : "Sending…"
+                        ? t.form.sending
                         : isAr
                           ? "ابعت طلبي"
                           : "Send my request"}
